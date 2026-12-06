@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="رصّ واصعد" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <title>رصّ واصعد: التعشيق | Stack Rush Interlock</title>
+  <style>
+    :root {
+      --bg-top: #0f172a;
+      --bg-bottom: #1e293b;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --text: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+      height: 100%;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+      background: #0b1120;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* طبقة الواجهة العلوية */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(6px);
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-weight: 600;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .coin-badge {
+      color: var(--gold);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    #sound-btn, #pause-btn {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    #challenge-banner {
+      margin-top: 8px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    #score-display {
+      font-size: 5rem;
+      font-weight: 900;
+      line-height: 1;
+      margin-top: 10px;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    #combo-banner {
+      margin-top: 6px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--gold);
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: all 0.25s ease;
+    }
+
+    #combo-banner.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* الشاشات المنبثقة */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.84);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    h1 {
+      font-size: 2.6rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #cbd5e1;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      max-width: 320px;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #fff;
+      border: none;
+      padding: 14px 32px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      border-radius: 16px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(14, 165, 233, 0.35);
+      transition: transform 0.12s ease;
+      margin: 5px 0;
+      width: 100%;
+      max-width: 280px;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: none;
+      font-size: 0.98rem;
+      padding: 12px 24px;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      box-shadow: 0 10px 25px rgba(245, 158, 11, 0.3);
+    }
+
+    .stats-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 14px;
+      width: 100%;
+      max-width: 280px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-item span {
+      display: block;
+      font-size: 0.76rem;
+      color: #94a3b8;
+    }
+
+    .stat-item strong {
+      font-size: 1.4rem;
+      color: #fff;
+    }
+
+    /* متجر الخامات */
+    .skins-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+      max-width: 340px;
+      margin: 16px 0 22px;
+    }
+
+    .skin-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 14px 10px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .skin-card.selected {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .skin-preview {
+      width: 56px;
+      height: 22px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+    }
+
+    .skin-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .skin-price {
+      font-size: 0.8rem;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    @keyframes pop { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+    #score-display.pop { animation: pop .2s ease-out; }
+    #shop-screen { overflow-y: auto; justify-content: flex-start; }
+    #shop-screen > :first-child { margin-top: auto; }
+    #shop-screen > :last-child { margin-bottom: auto; }
+    #start-screen, #gameover-screen { overflow-y: auto; }
+    #start-screen > :first-child, #gameover-screen > :first-child { margin-top: auto; }
+    #start-screen > :nth-last-child(2), #gameover-screen > :last-child { margin-bottom: auto; }
+    .btn:disabled { cursor: default; }
+    .hint-footer {
+      position: absolute;
+      bottom: 20px;
+      font-size: 0.82rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- واجهة اللعب العلوية -->
+  <div id="hud">
+    <div class="top-bar">
+      <div class="badge" id="stage-badge">المرحلة 1</div>
+      <div class="badge">أعلى رقم: <span id="best-hud">0</span></div>
+      <div class="badge coin-badge">🪙 <span id="coins-hud">0</span></div>
+      <button id="pause-btn" title="إيقاف مؤقت">⏸</button>
+      <button id="sound-btn" title="الصوت">🔊</button>
+    </div>
+    <div id="challenge-banner" class="hidden">🎯 تحدي صديقك: تجاوز الطابق <span id="target-floor-hud">0</span></div>
+    <div id="score-display">0</div>
+    <div id="combo-banner">⚡ تعشيق مثالي x2</div>
+  </div>
+
+  <!-- شاشة البداية -->
+  <div id="start-screen" class="overlay">
+    <h1>رصّ واصعد: التعشيق</h1>
+    <p class="subtitle" id="start-subtitle">
+      طابق الأسنان داخل التجاويف بدقة. كل 3 تعشيقات مثالية توسّع البرج وتمنحك عملات ذهبية!
+    </p>
+    <div class="stats-card" id="daily-card" style="grid-template-columns:1fr;gap:0;text-align:right"><div id="missions"></div></div>
+    <button class="btn btn-gold" id="gift-btn"></button>
+    <button class="btn btn-gold resume-round hidden"></button>
+    <button class="btn btn-gold hidden" id="install-btn">📲 ثبّت اللعبة على جهازك</button>
+    <button class="btn" id="start-btn">ابدأ البناء</button>
+    <button class="btn btn-secondary" id="open-shop-btn">🎨 متجر الخامات والأنماط</button>
+    <div class="hint-footer">اضغط في أي مكان أو زر المسافة للإنزال</div>
+  </div>
+
+  <!-- شاشة متجر الخامات -->
+  <div id="shop-screen" class="overlay hidden">
+    <h1 style="font-size: 1.85rem;">متجر الخامات</h1>
+    <p class="subtitle" style="margin-bottom: 6px;">اختر خامة القطع الهندسية لبرجك</p>
+    <div class="badge coin-badge" style="font-size: 0.95rem;">رصيدك: 🪙 <span id="shop-coins">0</span></div>
+
+    <div class="skins-grid" id="skins-container"></div>
+
+    <button class="btn btn-secondary" id="close-shop-btn">رجوع</button>
+  </div>
+
+  <div id="round-screen" class="overlay hidden">
+    <div id="rs-stars" style="font-size:3.2rem;animation:pop .5s ease-out">⭐⭐⭐</div>
+    <h1 id="rs-title" style="font-size:1.9rem">اكتملت الجولة</h1>
+    <p class="subtitle" id="rs-sub"></p>
+    <div id="rs-reward" style="font-size:1.5rem;font-weight:800;color:#fbbf24;margin:6px 0 14px"></div>
+    <p id="rs-rest" style="color:#94a3b8;margin:0 0 10px">استرح قليلًا، فقد أحسنتَ البناء</p>
+    <div id="rs-next" style="background:rgba(255,255,255,.07);border-radius:14px;padding:12px 16px;max-width:330px;line-height:1.8;font-size:.95rem;margin-bottom:16px"></div>
+    <button class="btn" id="next-round-btn">ابدأ الجولة التالية</button>
+  </div>
+
+  <div id="pause-screen" class="overlay hidden">
+    <h1 style="font-size: 1.85rem;">إيقاف مؤقت</h1>
+    <p class="subtitle">البرج بانتظارك</p>
+    <button class="btn" id="resume-btn">متابعة</button>
+  </div>
+
+  <!-- شاشة نهاية الجولة -->
+  <div id="gameover-screen" class="overlay hidden">
+    <h1 style="font-size: 1.95rem;">انكسر التعشيق!</h1>
+    <p class="subtitle" id="gameover-msg" style="margin-bottom: 14px;">وصلت إلى ارتفاع رائع</p>
+    
+    <div class="stats-card">
+      <div class="stat-item">
+        <span>ارتفاع البرج</span>
+        <strong id="final-score">0</strong>
+      </div>
+      <div class="stat-item">
+        <span>أفضل رقم</span>
+        <strong id="final-best">0</strong>
+      </div>
+      <div class="stat-item">
+        <span>عملات مكتسبة</span>
+        <strong id="final-coins" style="color: var(--gold);">+0</strong>
+      </div>
+      <div class="stat-item">
+        <span>أطول سلسلة</span>
+        <strong id="final-combo">0</strong>
+      </div>
+    </div>
+
+    <button class="btn btn-gold hidden" id="revive-btn">🛠️ إصلاح القفل والاستمرار</button>
+    <button class="btn btn-gold resume-round hidden"></button>
+    <button class="btn" id="restart-btn">العب مجددًا</button>
+    <button class="btn btn-secondary" id="share-btn">📤 تحدَّ صديقًا برقمك</button>
+    <button class="btn btn-secondary" id="gameover-shop-btn" style="padding: 10px; font-size: 0.9rem;">🎨 متجر الخامات</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const wrapper = document.getElementById('game-wrapper');
+
+  // عناصر الواجهة
+  const scoreDisplay = document.getElementById('score-display');
+  const stageBadge = document.getElementById('stage-badge');
+  const bestHud = document.getElementById('best-hud');
+  const coinsHud = document.getElementById('coins-hud');
+  const comboBanner = document.getElementById('combo-banner');
+  const challengeBanner = document.getElementById('challenge-banner');
+  const targetFloorHud = document.getElementById('target-floor-hud');
+
+  const startScreen = document.getElementById('start-screen');
+  const shopScreen = document.getElementById('shop-screen');
+  const gameoverScreen = document.getElementById('gameover-screen');
+
+  const startBtn = document.getElementById('start-btn');
+  const restartBtn = document.getElementById('restart-btn');
+  const reviveBtn = document.getElementById('revive-btn');
+  const shareBtn = document.getElementById('share-btn');
+  const soundBtn = document.getElementById('sound-btn');
+  const openShopBtn = document.getElementById('open-shop-btn');
+  const gameoverShopBtn = document.getElementById('gameover-shop-btn');
+  const closeShopBtn = document.getElementById('close-shop-btn');
+
+  // قراءة رقم التحدي من الرابط (?challenge=45)
+  const urlParams = new URLSearchParams(window.location.search);
+  const challengeTarget = parseInt(urlParams.get('challenge') || '0', 10);
+  let challengeBeaten = false;
+
+  if (challengeTarget > 0) {
+    challengeBanner.classList.remove('hidden');
+    targetFloorHud.textContent = challengeTarget;
+    document.getElementById('start-subtitle').textContent =
+      `صديقك تحدّاك أن تتجاوز الطابق (${challengeTarget})! هل تستطيع كسر رقمه؟`;
+  }
+
+  // ضبط أبعاد الكانفاس
+  let width = 0, height = 0, dpr = 1;
+  function resize() {
+    const rect = wrapper.getBoundingClientRect();
+    width = rect.width;
+    height = rect.height;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ================= نظام الصوت المدمج =================
+  let soundEnabled = localStorage.getItem('stack_interlock_sound') !== '0';
+  soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+  let audioCtx = null;
+
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  soundBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    soundEnabled = !soundEnabled;
+    localStorage.setItem('stack_interlock_sound', soundEnabled ? '1' : '0');
+    soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+  });
+
+  function playSnapSound(comboCount, isPerfect) {
+    if (!soundEnabled) return;
+    initAudio();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
+    const baseFreq = scale[Math.min(comboCount, scale.length - 1)];
+
+    osc.type = isPerfect ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * (isPerfect ? 1.5 : 1.15), now + 0.14);
+
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.19);
+  }
+
+  function playBreakSound() {
+    if (!soundEnabled) return;
+    initAudio();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.32);
+
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.35);
+  }
+
+  // ================= نظام الخامات (Skins System) =================
+  const SKINS = [
+    {
+      id: 'neon',
+      name: 'النيون الطيفي',
+      price: 0,
+      preview: 'linear-gradient(135deg, #38bdf8, #818cf8)',
+      patternOverlay: 'none'
+    },
+    {
+      id: 'wood',
+      name: 'الخشب الدمشقي',
+      price: 30,
+      preview: 'linear-gradient(135deg, #b45309, #78350f)',
+      patternOverlay: 'grain'
+    },
+    {
+      id: 'pharaoh',
+      name: 'الرخام الفرعوني',
+      price: 75,
+      preview: 'linear-gradient(135deg, #1d4ed8, #f59e0b)',
+      patternOverlay: 'royal'
+    },
+    {
+      id: 'emerald',
+      name: 'الكريستال الزمردي',
+      price: 150,
+      preview: 'linear-gradient(135deg, #10b981, #047857)',
+      patternOverlay: 'crystal'
+    },
+    { id: 'lava', name: 'الحمم البركانية', price: 250, preview: 'linear-gradient(135deg, #f97316, #7f1d1d)', patternOverlay: 'none' },
+    { id: 'ice', name: 'الجليد القطبي', price: 400, preview: 'linear-gradient(135deg, #e0f2fe, #0284c7)', patternOverlay: 'none' }
+  ];
+
+  let coins = parseInt(localStorage.getItem('stack_interlock_coins') || '20', 10);
+  let unlockedSkins = JSON.parse(localStorage.getItem('stack_interlock_unlocked') || '["neon"]');
+  let currentSkin = localStorage.getItem('stack_interlock_skin') || 'neon';
+
+  function saveEconomy() {
+    localStorage.setItem('stack_interlock_coins', coins);
+    localStorage.setItem('stack_interlock_unlocked', JSON.stringify(unlockedSkins));
+    localStorage.setItem('stack_interlock_skin', currentSkin);
+    coinsHud.textContent = coins;
+    document.getElementById('shop-coins').textContent = coins;
+  }
+
+  function renderShop() {
+    const container = document.getElementById('skins-container');
+    container.innerHTML = '';
+    document.getElementById('shop-coins').textContent = coins;
+
+    SKINS.forEach((skin) => {
+      const isUnlocked = unlockedSkins.includes(skin.id);
+      const isSelected = currentSkin === skin.id;
+
+      const card = document.createElement('div');
+      card.className = `skin-card ${isSelected ? 'selected' : ''}`;
+      card.innerHTML = `
+        <div class="skin-preview" style="background: ${skin.preview};"></div>
+        <div class="skin-title">${skin.name}</div>
+        <div class="skin-price">${
+          isSelected ? '✅ مُفعّل' : isUnlocked ? 'متاح للتفعيل' : `🪙 ${skin.price}`
+        }</div>
+      `;
+
+      card.addEventListener('click', () => {
+        if (isUnlocked) {
+          currentSkin = skin.id;
+          saveEconomy();
+          renderShop();
+        } else if (coins >= skin.price) {
+          coins -= skin.price;
+          unlockedSkins.push(skin.id);
+          currentSkin = skin.id;
+          playSnapSound(5, true);
+          saveEconomy();
+          renderShop();
+        } else {
+          card.style.borderColor = '#ef4444';
+          setTimeout(() => renderShop(), 450);
+        }
+      });
+
+      container.appendChild(card);
+    });
+  }
+
+  // ================= المهام اليومية والهدية =================
+  const today = new Date().toDateString();
+  const MISSIONS = [
+    { id: 'floor', txt: 'اصعد إلى الطابق 25', goal: 25, key: 'maxFloor', reward: 25 },
+    { id: 'combo', txt: 'سلسلة تعشيق من 8', goal: 8, key: 'maxCombo', reward: 20 },
+    { id: 'games', txt: 'العب 5 جولات', goal: 5, key: 'games', reward: 15 }
+  ];
+  let daily = JSON.parse(localStorage.getItem('stack_interlock_daily') || 'null');
+  if (!daily || daily.date !== today) daily = { date: today, games: 0, maxFloor: 0, maxCombo: 0, done: [] };
+  let gift = JSON.parse(localStorage.getItem('stack_interlock_gift') || '{"last":"","streak":0}');
+  const giftBtn = document.getElementById('gift-btn');
+
+  function renderMissions() {
+    document.getElementById('missions').innerHTML = '<div style="font-weight:800;margin-bottom:6px;text-align:center">مهام اليوم</div>' +
+      MISSIONS.map((m) => {
+        const ok = daily.done.includes(m.id);
+        return `<div style="display:flex;justify-content:space-between;font-size:.86rem;padding:3px 0;color:${ok ? '#4ade80' : '#cbd5e1'}"><span>${ok ? '✅' : '⬜'} ${m.txt}</span><span>${ok ? '+' + m.reward + '🪙' : Math.min(daily[m.key], m.goal) + '/' + m.goal}</span></div>`;
+      }).join('');
+  }
+
+  function checkMissions() {
+    MISSIONS.forEach((m) => {
+      if (!daily.done.includes(m.id) && daily[m.key] >= m.goal) {
+        daily.done.push(m.id);
+        coins += m.reward;
+        sessionCoins += m.reward;
+        showComboText(`✅ أنجزت مهمة: +${m.reward}🪙`);
+        saveEconomy();
+      }
+    });
+    localStorage.setItem('stack_interlock_daily', JSON.stringify(daily));
+    renderMissions();
+  }
+
+  function nextStreak() {
+    const y = new Date(Date.now() - 864e5).toDateString();
+    return gift.last === y ? gift.streak + 1 : 1;
+  }
+  function renderGift() {
+    const can = gift.last !== today;
+    giftBtn.disabled = !can;
+    giftBtn.style.opacity = can ? 1 : 0.55;
+    giftBtn.textContent = can
+      ? `🎁 هدية اليوم (+${10 + 5 * Math.min(nextStreak() - 1, 6)}🪙) — اليوم ${nextStreak()}`
+      : `🎁 عُد غدًا — أيام متتالية: ${gift.streak}`;
+  }
+  giftBtn.addEventListener('click', () => {
+    if (gift.last === today) return;
+    const st = nextStreak();
+    coins += 10 + 5 * Math.min(st - 1, 6);
+    gift = { last: today, streak: st };
+    localStorage.setItem('stack_interlock_gift', JSON.stringify(gift));
+    saveEconomy();
+    renderGift();
+  });
+  renderMissions();
+  renderGift();
+
+  // ================= إعدادات اللعبة والمراحل الخمس =================
+  const BLOCK_HEIGHT = 46;
+  const TOOTH_DEPTH = 11;
+  const INITIAL_WIDTH_RATIO = 0.68;
+
+  let state = 'START';
+  let stack = [];
+  let debris = [];
+  let particles = [];
+  let activeBlock = null;
+  let score = 0;
+  let sessionCoins = 0;
+  let bestScore = parseInt(localStorage.getItem('stack_interlock_best') || '0', 10);
+  let combo = 0;
+  let maxCombo = 0;
+  let cameraY = 0;
+  let targetCameraY = 0;
+  let shakeTime = 0;
+  let reviveUsed = false;
+  let bonusPaid = 0, slowNext = false, lastStage = 0, fever = 0, shield = 0;
+  let round = 1, roundStart = 0, roundGoal = 10, roundPerfect = 0, calm = 0;
+  let unlockedRound = +localStorage.getItem('stack_interlock_round') || 1;
+  const roundScreen = document.getElementById('round-screen');
+  const TIPS = ['', '', 'ثبّت يدك: الأسنان المزدوجة تحتاج تعشيقًا دقيقًا', 'الأسنان غير متناظرة، فلا تعتمد على المنتصف', 'السرعة أعلى والحركة متموّجة، اتبع الإيقاع', 'ثلاثة أسنان وسرعة عالية، هنا يُعرف الأساتذة'];
+  function roundEndFor(n) {
+    if (n <= 0) return 0;
+    return n <= 5 ? [10, 25, 45, 70, 100][n - 1] : 100 + (n - 5) * 30;
+  }
+  function renderRounds() {
+    document.querySelectorAll('.resume-round').forEach((b) => {
+      b.classList.toggle('hidden', unlockedRound <= 1);
+      b.textContent = `▶ تابع من الجولة ${unlockedRound}`;
+    });
+  }
+  renderRounds();
+  function endRound() {
+    state = 'ROUND_END';
+    activeBlock = null;
+    const total = roundGoal - roundStart;
+    const stars = roundPerfect >= total * 0.6 ? 3 : roundPerfect >= total * 0.3 ? 2 : 1;
+    const reward = round * 10 + stars * 5;
+    coins += reward;
+    sessionCoins += reward;
+    saveEconomy();
+    if (stars === 3 && shield < 1) shield = 1;
+    fever = 0;
+    combo = 0;
+    const top = stack[stack.length - 1];
+    spawnPerfectSparks(top.x, top.y, top.w);
+    playSnapSound(5, true);
+    unlockedRound = Math.max(unlockedRound, round + 1);
+    localStorage.setItem('stack_interlock_round', unlockedRound);
+    renderRounds();
+    const nc = getDifficultyConfig(roundGoal + 1);
+    document.getElementById('rs-stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+    document.getElementById('rs-title').textContent = `اكتملت الجولة ${round}`;
+    document.getElementById('rs-sub').textContent = `${total} طابقًا · ${roundPerfect} تعشيقًا مثاليًا`;
+    document.getElementById('rs-reward').textContent = `+${reward} 🪙` + (stars === 3 ? ' · 🛡 درع هدية' : '');
+    document.getElementById('rs-next').innerHTML = `<b>الجولة ${round + 1}</b> — ${nc.name}<br>الهدف: الطابق ${roundEndFor(round + 1)}<br><span style="color:#94a3b8">${TIPS[nc.stage]}</span>`;
+    document.getElementById('next-round-btn').textContent = `ابدأ الجولة ${round + 1} ▶`;
+    updateHUD();
+    setTimeout(() => { if (state === 'ROUND_END') roundScreen.classList.remove('hidden'); }, 700);
+  }
+  function nextRound() {
+    round++;
+    roundStart = score;
+    roundGoal = roundEndFor(round);
+    roundPerfect = 0;
+    calm = 2;
+    roundScreen.classList.add('hidden');
+    state = 'PLAYING';
+    spawnNextBlock();
+  }
+  let hueOffset = Math.floor(Math.random() * 360);
+
+  bestHud.textContent = bestScore;
+  coinsHud.textContent = coins;
+
+  function getDifficultyConfig(level) {
+    const isRestWave = level > 15 && (level % 15 >= 1 && level % 15 <= 3);
+
+    if (level <= 10) {
+      return { stage: 1, name: 'المرحلة 1: الإحماء', pattern: 'center', speed: 2.8 + level * 0.08, tolerance: 13, easeMovement: false };
+    } else if (level <= 25) {
+      return { stage: 2, name: 'المرحلة 2: القفل المزدوج', pattern: isRestWave ? 'center' : 'double', speed: (isRestWave ? 3.4 : 3.8) + (level - 10) * 0.07, tolerance: 7.5, easeMovement: false };
+    } else if (level <= 45) {
+      return { stage: 3, name: 'المرحلة 3: التمويه', pattern: isRestWave ? 'double' : 'asymmetric', speed: isRestWave ? 4.2 : 4.9, tolerance: 5.5, easeMovement: !isRestWave };
+    } else if (level <= 70) {
+      const patterns = ['center', 'double', 'asymmetric', 'triple'];
+      const dynamicPattern = patterns[Math.floor(level / 3) % patterns.length];
+      return { stage: 4, name: 'المرحلة 4: الأعصاب', pattern: isRestWave ? 'center' : dynamicPattern, speed: isRestWave ? 4.8 : 5.7 + (level - 45) * 0.03, tolerance: 4.2, easeMovement: true };
+    } else {
+      return { stage: 5, name: 'المرحلة 5: الأساتذة', pattern: 'triple', speed: 6.6, tolerance: 3.2, easeMovement: true };
+    }
+  }
+
+  function getBlockColor(index) {
+    if (currentSkin === 'wood') {
+      const lum = 34 + (index % 5) * 4;
+      return { light: `hsl(28, 65%, ${lum + 14}%)`, main: `hsl(26, 68%, ${lum}%)`, dark: `hsl(22, 72%, ${lum - 12}%)` };
+    }
+    if (currentSkin === 'pharaoh') {
+      const isGoldRow = index % 3 === 0;
+      return isGoldRow
+        ? { light: '#fde047', main: '#eab308', dark: '#a16207' }
+        : { light: '#3b82f6', main: '#1d4ed8', dark: '#1e3a8a' };
+    }
+    if (currentSkin === 'emerald') {
+      const hue = 152 + (index % 6) * 4;
+      return { light: `hsl(${hue}, 78%, 62%)`, main: `hsl(${hue}, 82%, 44%)`, dark: `hsl(${hue}, 85%, 26%)` };
+    }
+    if (currentSkin === 'lava') {
+      const h = 8 + (index % 5) * 7;
+      return { light: `hsl(${h}, 95%, 62%)`, main: `hsl(${h}, 90%, 48%)`, dark: `hsl(${h - 4}, 85%, 22%)` };
+    }
+    if (currentSkin === 'ice') {
+      const h = 192 + (index % 5) * 5;
+      return { light: `hsl(${h}, 90%, 92%)`, main: `hsl(${h}, 80%, 68%)`, dark: `hsl(${h + 10}, 70%, 42%)` };
+    }
+    // الافتراضي: النيون الطيفي
+    const hue = (hueOffset + index * 9) % 360;
+    return { light: `hsl(${hue}, 85%, 70%)`, main: `hsl(${hue}, 78%, 56%)`, dark: `hsl(${hue}, 75%, 36%)` };
+  }
+
+  function drawInterlockBlock(b, isGold = false) {
+    const { x, y, w, h, topPattern, bottomPattern, color } = b;
+    if (w <= 2) return;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    drawEdgeWithNotches(x, y, w, topPattern);
+    ctx.lineTo(x + w, y + h);
+    drawEdgeWithNotches(x + w, y + h, -w, bottomPattern);
+    ctx.closePath();
+
+    const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+    if (isGold) {
+      grad.addColorStop(0, '#fde047');
+      grad.addColorStop(0.5, '#f59e0b');
+      grad.addColorStop(1, '#b45309');
+    } else {
+      grad.addColorStop(0, color.light);
+      grad.addColorStop(0.45, color.main);
+      grad.addColorStop(1, color.dark);
+    }
+
+    ctx.fillStyle = grad;
+    if (isGold) { ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 18; }
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.save();
+    ctx.clip();
+    const sh = ctx.createLinearGradient(0, y, 0, y + h);
+    sh.addColorStop(0, 'rgba(255,255,255,0.3)');
+    sh.addColorStop(0.4, 'rgba(255,255,255,0.03)');
+    sh.addColorStop(1, 'rgba(0,0,0,0.3)');
+    ctx.fillStyle = sh;
+    ctx.fillRect(x - 2, y - 2, w + 4, h + TOOTH_DEPTH + 4);
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.fillRect(x, y, w, 2);
+    if (w > 60) {
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.beginPath(); ctx.arc(x + 11, y + h / 2, 2.8, 0, 7); ctx.arc(x + w - 11, y + h / 2, 2.8, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+
+    // نقوش إضافية حسب الخامة المختارة
+    if (!isGold && currentSkin === 'wood' && w > 24) {
+      ctx.strokeStyle = 'rgba(45, 20, 5, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + 8, y + h * 0.45);
+      ctx.lineTo(x + w - 8, y + h * 0.45);
+      ctx.stroke();
+    } else if (!isGold && currentSkin === 'pharaoh' && w > 30) {
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x + 6, y + 10, w - 12, h - 14);
+    }
+
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = isGold ? '#fef08a' : 'rgba(255, 255, 255, 0.34)';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawEdgeWithNotches(startX, y, spanW, pattern) {
+    const absW = Math.abs(spanW);
+    if (!pattern || pattern === 'none' || absW < 28) {
+      ctx.lineTo(startX + spanW, y);
+      return;
+    }
+
+    const d = TOOTH_DEPTH;
+    const s = Math.sign(spanW);
+
+    const addNotch = (centerRatio, widthRatio) => {
+      const half = (absW * widthRatio) / 2;
+      const center = startX + spanW * centerRatio;
+      ctx.lineTo(center - s * half, y);
+      ctx.lineTo(center - s * (half * 0.72), y + d);
+      ctx.lineTo(center + s * (half * 0.72), y + d);
+      ctx.lineTo(center + s * half, y);
+    };
+
+    if (pattern === 'center') {
+      addNotch(0.5, 0.28);
+    } else if (pattern === 'double') {
+      addNotch(0.28, 0.18);
+      addNotch(0.72, 0.18);
+    } else if (pattern === 'asymmetric') {
+      addNotch(s === 1 ? 0.35 : 0.65, 0.24);
+    } else if (pattern === 'triple') {
+      addNotch(0.22, 0.13);
+      addNotch(0.50, 0.13);
+      addNotch(0.78, 0.13);
+    }
+
+    ctx.lineTo(startX + spanW, y);
+  }
+
+  function spawnDebris(x, y, w, h, color) {
+    if (w <= 1) return;
+    debris.push({
+      x, y, w, h,
+      vx: (x < stack[stack.length - 1].x ? -2.2 : 2.2),
+      vy: -1.5,
+      rot: 0,
+      vRot: (x < stack[stack.length - 1].x ? -0.06 : 0.06),
+      color,
+      alpha: 1
+    });
+  }
+
+  function spawnPerfectSparks(x, y, w) {
+    for (let i = 0; i < 18; i++) {
+      particles.push({
+        x: x + Math.random() * w,
+        y: y + BLOCK_HEIGHT,
+        vx: (Math.random() - 0.5) * 6,
+        vy: (Math.random() - 0.8) * 4,
+        size: Math.random() * 3.5 + 1.5,
+        alpha: 1,
+        color: Math.random() > 0.4 ? '#fde047' : '#38bdf8'
+      });
+    }
+  }
+
+  function startGame(from) {
+    const fromRound = typeof from === 'number' ? from : 1;
+    initAudio();
+    stack = [];
+    debris = [];
+    particles = [];
+    score = 0;
+    sessionCoins = 0;
+    combo = 0;
+    maxCombo = 0;
+    reviveUsed = false;
+    bonusPaid = 0; slowNext = false; lastStage = 0; fever = 0; shield = 0;
+    challengeBeaten = false;
+    hueOffset = Math.floor(Math.random() * 360);
+
+    const baseW = width * INITIAL_WIDTH_RATIO;
+    const baseX = (width - baseW) / 2;
+    const baseY = height - 150;
+    const firstConfig = getDifficultyConfig(1);
+
+    stack.push({
+      x: baseX,
+      y: baseY,
+      w: baseW,
+      h: BLOCK_HEIGHT * 1.4,
+      topPattern: firstConfig.pattern,
+      bottomPattern: 'none',
+      color: getBlockColor(0)
+    });
+
+    round = fromRound;
+    roundStart = roundEndFor(round - 1);
+    roundGoal = roundEndFor(round);
+    roundPerfect = 0;
+    calm = 0;
+    for (let i = 1; i <= roundStart; i++) {
+      stack.push({
+        x: baseX, y: baseY - i * BLOCK_HEIGHT, w: baseW, h: BLOCK_HEIGHT,
+        topPattern: getDifficultyConfig(i + 1).pattern,
+        bottomPattern: getDifficultyConfig(i).pattern,
+        color: getBlockColor(i)
+      });
+    }
+    score = roundStart;
+    cameraY = targetCameraY = Math.max(0, (stack.length - 4) * BLOCK_HEIGHT);
+    updateHUD();
+    spawnNextBlock();
+
+    state = 'PLAYING';
+    startScreen.classList.add('hidden');
+    shopScreen.classList.add('hidden');
+    gameoverScreen.classList.add('hidden');
+    roundScreen.classList.add('hidden');
+  }
+
+  function spawnNextBlock() {
+    const prev = stack[stack.length - 1];
+    const nextLevel = stack.length;
+    const cfg = getDifficultyConfig(nextLevel);
+    const nextCfg = getDifficultyConfig(nextLevel + 1);
+
+    stageBadge.textContent = `الجولة ${round}: ${score - roundStart}/${roundGoal - roundStart}`;
+    if (cfg.stage !== lastStage) {
+      if (lastStage) showComboText('🚀 ' + cfg.name);
+      lastStage = cfg.stage;
+    }
+
+    const startFromLeft = nextLevel % 2 === 1;
+    const startX = startFromLeft ? -prev.w * 0.6 : width - prev.w * 0.4;
+
+    activeBlock = {
+      x: startX,
+      y: prev.y - BLOCK_HEIGHT,
+      w: prev.w,
+      h: BLOCK_HEIGHT,
+      topPattern: nextCfg.pattern,
+      bottomPattern: prev.topPattern,
+      color: getBlockColor(nextLevel),
+      dir: startFromLeft ? 1 : -1,
+      baseSpeed: cfg.speed * (slowNext ? 0.6 : 1) * Math.min(1.2, width / 430) * (calm > 0 ? 0.75 : 1),
+      easeMovement: cfg.easeMovement,
+      tolerance: cfg.tolerance,
+      isGold: nextLevel % 10 === 0 || fever > 0
+    };
+    if (calm > 0) calm--;
+    if (slowNext) {
+      showComboText('⏳ تباطؤ زمني: الطابق التالي أهدأ');
+      slowNext = false;
+    }
+  }
+
+  function dropBlock() {
+    if (state !== 'PLAYING' || !activeBlock) return;
+
+    const prev = stack[stack.length - 1];
+    const curr = activeBlock;
+    const delta = curr.x - prev.x;
+    const absDelta = Math.abs(delta);
+
+    if (absDelta >= prev.w) {
+      playBreakSound();
+      spawnDebris(curr.x, curr.y, curr.w, curr.h, curr.color);
+      activeBlock = null;
+      if (shield > 0) {
+        shield--; combo = 0; fever = 0;
+        showComboText('🛡 أنقذك الدرع!');
+        spawnNextBlock();
+        updateHUD();
+        return;
+      }
+      triggerGameOver();
+      return;
+    }
+
+    if (absDelta <= curr.tolerance * (fever > 0 ? 2 : 1)) {
+      curr.x = prev.x;
+      combo++;
+      if (combo > maxCombo) maxCombo = combo;
+      roundPerfect++;
+      if (combo % 5 === 0) slowNext = true;
+
+      // مكافأة عملة ذهبية عند كل تعشيق مثالي
+      const gain = fever > 0 ? 2 : 1;
+      coins += gain;
+      sessionCoins += gain;
+      saveEconomy();
+
+      if (combo >= 3 && curr.w < width * INITIAL_WIDTH_RATIO) {
+        const grow = Math.min(22, width * INITIAL_WIDTH_RATIO - curr.w);
+        curr.w += grow;
+        curr.x = Math.max(10, Math.min(width - curr.w - 10, curr.x - grow / 2));
+        showComboText(`✨ توسّع التعشيق +1🪙 (x${combo})`);
+      } else if (combo >= 2) {
+        showComboText(`⚡ تعشيق مثالي x${combo} (+1🪙)`);
+      }
+
+      if (fever > 0) {
+        fever--;
+        if (!fever) showComboText('انتهى وضع الهوس');
+      } else if (combo % 8 === 0) {
+        fever = 4;
+        showComboText('🔥 وضع الهوس: دقّة وعملات مضاعفة!');
+      }
+      if (combo % 10 === 0 && shield < 1) {
+        shield = 1;
+        showComboText('🛡 حصلت على درع واقٍ');
+      }
+      playSnapSound(combo, true);
+      spawnPerfectSparks(curr.x, curr.y, curr.w);
+      shakeTime = 6;
+      navigator.vibrate?.(12);
+    } else {
+      combo = 0;
+      fever = 0;
+      const overlapW = prev.w - absDelta;
+
+      if (delta > 0) {
+        spawnDebris(curr.x + overlapW, curr.y, absDelta, curr.h, curr.color);
+        curr.w = overlapW;
+      } else {
+        spawnDebris(curr.x, curr.y, absDelta, curr.h, curr.color);
+        curr.x = prev.x;
+        curr.w = overlapW;
+      }
+
+      playSnapSound(0, false);
+      shakeTime = 4;
+      navigator.vibrate?.(30);
+    }
+
+    if (curr.w < 8) {
+      playBreakSound();
+      spawnDebris(curr.x, curr.y, curr.w, curr.h, curr.color);
+      activeBlock = null;
+      triggerGameOver();
+      return;
+    }
+
+    stack.push(curr);
+    score++;
+
+    // التحقق من كسر تحدي الصديق
+    if (challengeTarget > 0 && score > challengeTarget && !challengeBeaten) {
+      challengeBeaten = true;
+      showComboText('🎉 كسرت رقم منافسك!');
+      spawnPerfectSparks(curr.x, curr.y, curr.w);
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem('stack_interlock_best', bestScore);
+    }
+
+    daily.maxFloor = Math.max(daily.maxFloor, score);
+    daily.maxCombo = Math.max(daily.maxCombo, maxCombo);
+    checkMissions();
+    updateHUD();
+
+    if (stack.length > 4) {
+      targetCameraY = (stack.length - 4) * BLOCK_HEIGHT;
+    }
+
+    if (score >= roundGoal) {
+      endRound();
+      return;
+    }
+
+    spawnNextBlock();
+  }
+
+  function showComboText(text) {
+    comboBanner.textContent = text;
+    comboBanner.classList.add('show');
+    clearTimeout(comboBanner._timer);
+    comboBanner._timer = setTimeout(() => {
+      comboBanner.classList.remove('show');
+    }, 1200);
+  }
+
+  function updateHUD() {
+    scoreDisplay.textContent = score;
+    scoreDisplay.classList.remove('pop');
+    void scoreDisplay.offsetWidth;
+    scoreDisplay.classList.add('pop');
+    bestHud.textContent = bestScore;
+    coinsHud.textContent = coins + (shield ? ' 🛡' : '');
+  }
+
+  function triggerGameOver() {
+    state = 'GAMEOVER';
+    daily.games++;
+
+    // مكافأة نهاية الجولة حسب الارتفاع
+    const bonusCoins = Math.max(0, Math.floor(score / 5) - bonusPaid);
+    bonusPaid += bonusCoins;
+    coins += bonusCoins;
+    sessionCoins += bonusCoins;
+    saveEconomy();
+    checkMissions();
+
+    document.getElementById('final-score').textContent = score;
+    document.getElementById('final-best').textContent = bestScore;
+    document.getElementById('final-coins').textContent = `+${sessionCoins}`;
+    document.getElementById('final-combo').textContent = maxCombo;
+
+    const msgEl = document.getElementById('gameover-msg');
+    if (challengeTarget > 0 && score > challengeTarget) {
+      msgEl.textContent = `🏆 انتصار ساحق! تجاوزت رقم صديقك (${challengeTarget})`;
+    } else if (score >= bestScore && score > 0) {
+      msgEl.textContent = '🏆 رقم قياسي جديد! هندسة مذهلة';
+    } else {
+      msgEl.textContent = 'حاول مطابقة الأسنان بدقة لجمع عملات أكثر';
+    }
+
+    if (score >= 10 && !reviveUsed) {
+      reviveBtn.classList.remove('hidden');
+    } else {
+      reviveBtn.classList.add('hidden');
+    }
+
+    gameoverScreen.classList.remove('hidden');
+  }
+
+  reviveBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    reviveUsed = true;
+    gameoverScreen.classList.add('hidden');
+    state = 'PLAYING';
+    spawnNextBlock();
+  });
+
+  // مشاركة رابط التحدي المباشر (?challenge=SCORE)
+  shareBtn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const baseUrl = window.location.origin + window.location.pathname;
+    const challengeUrl = `${baseUrl}?challenge=${score}`;
+    const shareText = `🏗️ بنيت برجًا بارتفاع ${score} طابقًا في لعبة «رصّ واصعد: التعشيق»!\nهل تستطيع كسر رقمي؟\n${challengeUrl}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'تحدي رصّ واصعد: التعشيق', text: shareText, url: challengeUrl });
+      } catch (_) {}
+    } else {
+      navigator.clipboard?.writeText(shareText);
+      shareBtn.textContent = '✅ تم نسخ رابط التحدي!';
+      setTimeout(() => (shareBtn.textContent = '📤 تحدَّ صديقًا برقمك'), 2200);
+    }
+  });
+
+  openShopBtn.addEventListener('click', () => {
+    renderShop();
+    startScreen.classList.add('hidden');
+    shopScreen.classList.remove('hidden');
+  });
+
+  gameoverShopBtn.addEventListener('click', () => {
+    renderShop();
+    gameoverScreen.classList.add('hidden');
+    shopScreen.classList.remove('hidden');
+  });
+
+  closeShopBtn.addEventListener('click', () => {
+    shopScreen.classList.add('hidden');
+    if (score > 0 && state === 'GAMEOVER') {
+      gameoverScreen.classList.remove('hidden');
+    } else {
+      startScreen.classList.remove('hidden');
+    }
+  });
+
+  // ================= حلقة التحديث والرسم =================
+  function update() {
+    cameraY += (targetCameraY - cameraY) * (1 - Math.pow(0.88, dt));
+    shakeTime = Math.max(0, shakeTime - dt);
+
+    if (state === 'PLAYING' && activeBlock) {
+      let currentSpeed = activeBlock.baseSpeed;
+      if (activeBlock.easeMovement) {
+        const centerDist = Math.abs((activeBlock.x + activeBlock.w / 2) - width / 2) / (width / 2);
+        const factor = 1.35 - centerDist * 0.55;
+        currentSpeed *= Math.max(0.75, factor);
+      }
+
+      activeBlock.x += activeBlock.dir * currentSpeed * dt;
+      const minX = -activeBlock.w * 0.35;
+      const maxX = width - activeBlock.w * 0.65;
+      if (activeBlock.x <= minX) {
+        activeBlock.x = minX;
+        activeBlock.dir = 1;
+      } else if (activeBlock.x >= maxX) {
+        activeBlock.x = maxX;
+        activeBlock.dir = -1;
+      }
+    }
+
+    for (let i = debris.length - 1; i >= 0; i--) {
+      const d = debris[i];
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.vy += 0.38 * dt;
+      d.rot += d.vRot * dt;
+      d.alpha -= 0.022 * dt;
+      if (d.alpha <= 0) debris.splice(i, 1);
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 0.15 * dt;
+      p.alpha -= 0.035 * dt;
+      if (p.alpha <= 0) particles.splice(i, 1);
+    }
+  }
+
+  function draw() {
+    const skyShift = Math.min(score * 1.2, 60);
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+    bgGrad.addColorStop(0, `hsl(${222 + skyShift}, 47%, 11%)`);
+    bgGrad.addColorStop(1, `hsl(${215 + skyShift}, 35%, 18%)`);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+    ctx.lineWidth = 1;
+    const gridOffset = cameraY % 40;
+    for (let gy = gridOffset; gy < height; gy += 40) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(width, gy);
+      ctx.stroke();
+    }
+
+    const mx = width * 0.78, my = 100 + cameraY * 0.08;
+    const mg = ctx.createRadialGradient(mx, my, 4, mx, my, 80);
+    mg.addColorStop(0, 'rgba(253,230,138,0.95)');
+    mg.addColorStop(0.15, 'rgba(253,230,138,0.35)');
+    mg.addColorStop(1, 'rgba(253,230,138,0)');
+    ctx.fillStyle = mg;
+    ctx.fillRect(mx - 90, my - 90, 180, 180);
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 40; i++) {
+      const depth = 0.15 + (i % 4) * 0.1;
+      ctx.globalAlpha = 0.2 + (i % 3) * 0.2;
+      ctx.fillRect((i * 97.3) % width, ((i * 61.7 + cameraY * depth) % height + height) % height, 1.6, 1.6);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.save();
+    const shakeX = shakeTime > 0 ? (Math.random() - 0.5) * 4 : 0;
+    ctx.translate(shakeX, cameraY);
+
+    // رسم خط التحدي الذهبي في السماء إذا كان اللاعب في وضع التحدي (?challenge=N)
+    if (challengeTarget > 0 && stack.length > 0) {
+      const baseTopY = stack[0].y;
+      const targetY = baseTopY - challengeTarget * BLOCK_HEIGHT;
+      ctx.save();
+      ctx.strokeStyle = challengeBeaten ? '#4ade80' : '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(16, targetY);
+      ctx.lineTo(width - 16, targetY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = challengeBeaten ? '#4ade80' : '#fbbf24';
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`🎯 هدف المنافس (${challengeTarget})`, width - 22, targetY - 6);
+      ctx.restore();
+    }
+
+    if (stack.length) {
+      const g = stack[0];
+      ctx.fillStyle = '#0d1b2e';
+      ctx.fillRect(-20, g.y + g.h, width + 40, 800);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.fillRect(-20, g.y + g.h, width + 40, 2);
+    }
+
+    if (stack.length && state !== 'START') {
+      const gy = stack[0].y - roundGoal * BLOCK_HEIGHT;
+      ctx.save();
+      ctx.setLineDash([10, 8]);
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(width, gy); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '700 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`🏁 نهاية الجولة ${round}`, width / 2, gy - 8);
+      ctx.restore();
+    }
+
+    const startIdx = Math.max(0, stack.length - 22);
+    for (let i = startIdx; i < stack.length; i++) {
+      drawInterlockBlock(stack[i], i > 0 && i % 10 === 0);
+    }
+
+    if (activeBlock) {
+      if (score < 12) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.setLineDash([4, 4]);
+        ctx.strokeRect(stack[stack.length - 1].x, activeBlock.y, stack[stack.length - 1].w, BLOCK_HEIGHT);
+        ctx.setLineDash([]);
+      }
+      drawInterlockBlock(activeBlock, activeBlock.isGold);
+    }
+
+    for (const d of debris) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, d.alpha);
+      ctx.translate(d.x + d.w / 2, d.y + d.h / 2);
+      ctx.rotate(d.rot);
+      ctx.fillStyle = d.color.main;
+      ctx.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
+      ctx.restore();
+    }
+
+    for (const p of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.alpha);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  let lastT = performance.now(), dt = 1;
+  function loop(t = performance.now()) {
+    dt = Math.min((t - lastT) / 16.667, 3);
+    lastT = t;
+    if (state !== 'PAUSED') update();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  const pauseScreen = document.getElementById('pause-screen');
+  function setPause(p) {
+    if (p && state === 'PLAYING') {
+      state = 'PAUSED';
+      pauseScreen.classList.remove('hidden');
+    } else if (!p && state === 'PAUSED') {
+      state = 'PLAYING';
+      pauseScreen.classList.add('hidden');
+    }
+  }
+  document.getElementById('pause-btn').addEventListener('click', (e) => { e.stopPropagation(); setPause(true); });
+  document.getElementById('resume-btn').addEventListener('click', (e) => { e.stopPropagation(); setPause(false); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyP' || e.code === 'Escape') setPause(state !== 'PAUSED');
+  });
+
+  function handleInput(e) {
+    if (e.target.tagName === 'BUTTON' || e.target.closest('.skin-card')) return;
+    if (state === 'PLAYING') {
+      e.preventDefault();
+      dropBlock();
+    }
+  }
+
+  wrapper.addEventListener('pointerdown', handleInput);
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowDown') {
+      if (state === 'PLAYING') {
+        e.preventDefault();
+        dropBlock();
+      } else if (state === 'START') {
+        startGame();
+      }
+    }
+  });
+
+  startBtn.addEventListener('click', () => startGame(1));
+  restartBtn.addEventListener('click', () => startGame(1));
+  document.querySelectorAll('.resume-round').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); startGame(unlockedRound); }));
+  document.getElementById('next-round-btn').addEventListener('click', (e) => { e.stopPropagation(); nextRound(); });
+
+  loop();
+})();
+</script>
+<script>
+  // PWA: العمل دون اتصال + زر التثبيت
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+  let installEvt = null;
+  const installBtn = document.getElementById('install-btn');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installEvt = e;
+    installBtn.classList.remove('hidden');
+  });
+  installBtn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    if (!installEvt) return;
+    installEvt.prompt();
+    await installEvt.userChoice;
+    installEvt = null;
+    installBtn.classList.add('hidden');
+  });
+  window.addEventListener('appinstalled', () => installBtn.classList.add('hidden'));
+</script>
+</body>
+</html>
