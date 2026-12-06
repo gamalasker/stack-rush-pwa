@@ -713,6 +713,46 @@
     });
   }
   renderRounds();
+  // ================= عوالم تتبدّل مع الارتفاع =================
+  const SKY = [[0, '#0f172a', '#4c1d95'], [10, '#1e3a8a', '#fb923c'], [25, '#0369a1', '#7dd3fc'], [45, '#1e1b4b', '#6d28d9'], [70, '#020617', '#1e1b4b'], [100, '#000000', '#312e81']];
+  const hex2rgb = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16));
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  function skyAt(h) {
+    let i = 0;
+    while (i < SKY.length - 1 && h >= SKY[i + 1][0]) i++;
+    const a = SKY[i], b = SKY[Math.min(i + 1, SKY.length - 1)];
+    const t = a === b ? 0 : clamp01((h - a[0]) / (b[0] - a[0]));
+    const mix = (x, y) => { const p = hex2rgb(x), q = hex2rgb(y); return `rgb(${p.map((v, k) => Math.round(v + (q[k] - v) * t)).join(',')})`; };
+    return [mix(a[1], b[1]), mix(a[2], b[2])];
+  }
+
+  // ================= موسيقى تتفاعل مع الأداء =================
+  let musicTimer = null, musicStep = 0;
+  const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
+  function musicNote(freq, dur, vol, type) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+    o.type = type;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+  function musicTick() {
+    musicTimer = setTimeout(musicTick, fever > 0 ? 190 : combo >= 4 ? 240 : 300);
+    if (!audioCtx || !soundEnabled || state !== 'PLAYING' || audioCtx.state !== 'running') return;
+    const root = [110, 123.5, 130.8, 146.8, 164.8][(round - 1) % 5];
+    const f = (n) => root * Math.pow(2, n / 12);
+    const hot = combo >= 4;
+    if (musicStep % 8 === 0) musicNote(f(0), 1.2, 0.05, 'triangle');
+    if (musicStep % 4 === 2) musicNote(f(12), 0.5, 0.02, 'sine');
+    if (hot || musicStep % 2 === 0) musicNote(f(PENTA[Math.floor(Math.random() * (hot ? 8 : 5))] + 12), 0.35, hot ? 0.025 : 0.015, 'sine');
+    musicStep++;
+  }
+  function startMusic() { if (!musicTimer) musicTick(); }
+
   // ================= الإعلانات (AdSense H5 Games) =================
   // تعمل فقط حين يكون معرّف الناشر حقيقيًا في وسم السكربت بالأعلى؛ وإلا تبقى اللعبة بلا إعلانات
   const adSrc = document.querySelector('script[src*="adsbygoogle"]');
@@ -989,6 +1029,7 @@
   function startGame(from) {
     const fromRound = typeof from === 'number' ? from : 1;
     initAudio();
+    startMusic();
     stack = [];
     debris = [];
     particles = [];
@@ -1369,6 +1410,43 @@
       ctx.stroke();
     }
 
+    const wh = Math.max(0, cameraY / BLOCK_HEIGHT);
+    const sky = skyAt(wh);
+    const sg = ctx.createLinearGradient(0, 0, 0, height);
+    sg.addColorStop(0, sky[0]);
+    sg.addColorStop(1, sky[1]);
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, width, height);
+    const day = clamp01((wh - 12) / 10) * (1 - clamp01((wh - 40) / 10));
+    const sf = 0.3 + 0.7 * clamp01((wh - 20) / 25);
+    const cl = clamp01((wh - 5) / 10) * (1 - clamp01((wh - 55) / 15));
+    if (cl > 0.02) {
+      const tt = performance.now() / 1000;
+      ctx.fillStyle = `rgba(255,255,255,${0.17 * cl})`;
+      for (let i = 0; i < 6; i++) {
+        const cx = ((i * 157 + tt * (6 + i * 2)) % (width + 240)) - 120;
+        const cy = ((i * 211 + cameraY * (0.15 + (i % 3) * 0.08)) % (height + 100)) - 50;
+        [[0, 0, 70, 20], [-30, -12, 40, 16], [32, -10, 44, 15]].forEach(([dx, dy, rx, ry]) => {
+          ctx.beginPath();
+          ctx.ellipse(cx + dx, cy + dy, rx, ry, 0, 0, 7);
+          ctx.fill();
+        });
+      }
+    }
+    const sp = clamp01((wh - 60) / 15);
+    if (sp > 0.02) {
+      const px = width * 0.22, py = 190 + Math.sin(performance.now() / 6000) * 8;
+      ctx.globalAlpha = sp;
+      const pg = ctx.createRadialGradient(px - 14, py - 14, 4, px, py, 46);
+      pg.addColorStop(0, '#c4b5fd');
+      pg.addColorStop(1, '#4c1d95');
+      ctx.fillStyle = pg;
+      ctx.beginPath(); ctx.arc(px, py, 46, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.ellipse(px, py, 76, 16, -0.35, 0, 7); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     if (curMod().tint) {
       ctx.fillStyle = curMod().tint;
       ctx.fillRect(0, 0, width, height);
@@ -1379,11 +1457,13 @@
     mg.addColorStop(0.15, 'rgba(253,230,138,0.35)');
     mg.addColorStop(1, 'rgba(253,230,138,0)');
     ctx.fillStyle = mg;
+    ctx.globalAlpha = 1 - 0.7 * day;
     ctx.fillRect(mx - 90, my - 90, 180, 180);
+    ctx.globalAlpha = 1;
     ctx.fillStyle = '#fff';
     for (let i = 0; i < 40; i++) {
       const depth = 0.15 + (i % 4) * 0.1;
-      ctx.globalAlpha = 0.2 + (i % 3) * 0.2;
+      ctx.globalAlpha = (0.2 + (i % 3) * 0.2) * sf;
       ctx.fillRect((i * 97.3) % width, ((i * 61.7 + cameraY * depth) % height + height) % height, 1.6, 1.6);
     }
     ctx.globalAlpha = 1;
