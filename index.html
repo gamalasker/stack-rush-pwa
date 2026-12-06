@@ -339,6 +339,7 @@
     <div class="stats-card" id="daily-card" style="grid-template-columns:1fr;gap:0;text-align:right"><div id="missions"></div></div>
     <button class="btn btn-gold" id="gift-btn"></button>
     <button class="btn btn-gold resume-round hidden"></button>
+    <div style="position:absolute;bottom:8px;left:12px;font-size:.65rem;opacity:.4">نسخة 10</div>
     <button class="btn btn-gold hidden" id="install-btn">📲 ثبّت اللعبة على جهازك</button>
     <button class="btn" id="start-btn">ابدأ البناء</button>
     <button class="btn btn-secondary" id="open-shop-btn">🎨 متجر الخامات والأنماط</button>
@@ -828,15 +829,27 @@
       o.start(t); o.stop(t + dur + 0.05);
     });
   }
+  // صليل التشجيع: أجراس متلألئة تصعد بسرعة، وتكبر مع حجم الإنجاز (1 صغير، 2 متوسط، 3 كبير)
+  function bell(freq, t0, vol, dur) {
+    [[1, 1, 1], [2.76, 0.5, 0.6], [5.4, 0.22, 0.35]].forEach(([ratio, amp, len]) => musicNote(freq * ratio, dur * len, vol * amp, 'sine', t0));
+  }
+  function playCheer(level) {
+    if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+    const t = audioCtx.currentTime, base = chordRoot() * 4;
+    const seq = level >= 3 ? [0, 4, 7, 12, 16, 19, 24] : level === 2 ? [0, 4, 7, 12, 16] : [0, 7, 12];
+    seq.forEach((k, i) => bell(base * Math.pow(2, k / 12), t + i * 0.07, 0.12 + 0.03 * level, 0.9 + 0.2 * level));
+    noiseHit(0.3, 9000, 0.05 + 0.02 * level, 'highpass');
+    if (level >= 3) thump(150, 55, 0.2, 0.14);
+  }
   function musicTick() {
     const hot = combo >= 4;
     musicTimer = setTimeout(musicTick, fever > 0 ? 115 : hot ? 135 : 160);
     if (!audioCtx || !soundEnabled || state !== 'PLAYING' || audioCtx.state !== 'running') return;
     const st = musicStep % 16, cr = chordRoot();
     const n = (semi, oct) => cr * oct * Math.pow(2, semi / 12);
-    if (st === 0) [0, 7, 12].forEach((k) => musicPad(n(k, 2), 2.6, 0.016));
-    if (st === 0 || st === 6 || st === 8 || st === 14) musicNote(n(0, 1), 0.45, 0.07, 'triangle');
-    if (st % 2 === 0) musicNote(n(PENT[ARP[st / 2]] % 24, 4), 0.3, hot ? 0.026 : 0.018, hot ? 'triangle' : 'sine');
+    if (st === 0) [0, 7, 12].forEach((k) => musicPad(n(k, 2), 2.6, 0.026));
+    if (st === 0 || st === 6 || st === 8 || st === 14) musicNote(n(0, 2), 0.4, 0.1, 'triangle');
+    if (st % 2 === 0) musicNote(n(PENT[ARP[st / 2]] % 24, 4), 0.3, hot ? 0.04 : 0.03, hot ? 'triangle' : 'sine');
     if (hot && st % 2 === 1) noiseHit(0.04, 7000, 0.012, 'highpass');
     if (fever > 0) {
       if (st % 4 === 0) thump(130, 45, 0.18, 0.09);
@@ -918,6 +931,7 @@
     const top = stack[stack.length - 1];
     spawnPerfectSparks(top.x, top.y, top.w);
     playSnapSound(5, true);
+    playCheer(3);
     unlockedRound = Math.max(unlockedRound, round + 1);
     localStorage.setItem('stack_interlock_round', unlockedRound);
     renderRounds();
@@ -1283,9 +1297,7 @@
         curr.color = { light: '#fef9c3', main: '#fbbf24', dark: '#b45309' };
         shakeTime = 10;
         for (let k = 0; k < 3; k++) spawnPerfectSparks(curr.x, curr.y, curr.w);
-        if (soundEnabled && audioCtx) {
-          [0, 4, 7, 12, 16].forEach((k, i) => musicNote(chordRoot() * 4 * Math.pow(2, k / 12), 0.5, 0.12, 'triangle', audioCtx.currentTime + i * 0.07));
-        }
+        playCheer(3);
         setTimeout(() => showComboText(`👑 الطوبة الذهبية! +${bonus}🪙 وبرج مُرمَّم`), 60);
       }
 
@@ -1316,6 +1328,9 @@
         showComboText('🛡 حصلت على درع واقٍ');
       }
       playSnapSound(combo, true);
+      if (fever === 4) playCheer(3);
+      else if (!curr.golden && (combo === 5 || combo % 10 === 0)) playCheer(2);
+      else if (combo === 3) playCheer(1);
       spawnPerfectSparks(curr.x, curr.y, curr.w);
       shakeTime = 6;
       navigator.vibrate?.(12);
