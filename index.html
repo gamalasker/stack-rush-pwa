@@ -478,27 +478,63 @@
     soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
   });
 
+  // ===== محرّك صوت: ناقل رئيسي مع ضاغط وصدى خفيف =====
+  let bus = null, noiseBuf = null;
+  function getBus() {
+    if (bus) return bus;
+    const comp = audioCtx.createDynamicsCompressor();
+    const master = audioCtx.createGain();
+    master.gain.value = 0.9;
+    const dly = audioCtx.createDelay();
+    dly.delayTime.value = 0.27;
+    const fb = audioCtx.createGain();
+    fb.gain.value = 0.28;
+    const wet = audioCtx.createGain();
+    wet.gain.value = 0.22;
+    master.connect(comp); comp.connect(audioCtx.destination);
+    master.connect(dly); dly.connect(fb); fb.connect(dly); dly.connect(wet); wet.connect(comp);
+    return (bus = master);
+  }
+  function noiseHit(dur, freq, vol, ftype) {
+    if (!noiseBuf) {
+      noiseBuf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.3), audioCtx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const t = audioCtx.currentTime, src = audioCtx.createBufferSource(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+    src.buffer = noiseBuf;
+    f.type = ftype;
+    f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(getBus());
+    src.start(t); src.stop(t + dur + 0.02);
+  }
+  function thump(f0, f1, dur, vol) {
+    const t = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.7);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(getBus());
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  // التعشيق «يعزف» اللحن: كل تعشيق مثالي يضيف نغمة من سلّم الجولة وتعلو مع السلسلة
   function playSnapSound(comboCount, isPerfect) {
     if (!soundEnabled) return;
     initAudio();
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-
-    const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
-    const baseFreq = scale[Math.min(comboCount, scale.length - 1)];
-
-    osc.type = isPerfect ? 'triangle' : 'sine';
-    osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * (isPerfect ? 1.5 : 1.15), now + 0.14);
-
-    gain.gain.setValueAtTime(0.28, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.19);
+    if (isPerfect) {
+      noiseHit(0.03, 4000, 0.1, 'highpass');
+      const base = chordRoot() * 4;
+      const n = PENT[comboCount % PENT.length];
+      musicNote(base * Math.pow(2, n / 12), 0.45, 0.2, 'triangle');
+      musicNote(base * 2 * Math.pow(2, n / 12), 0.3, 0.06, 'sine');
+      if (comboCount >= 5) musicNote(base * Math.pow(2, (n + 7) / 12), 0.4, 0.08, 'sine');
+    } else {
+      noiseHit(0.06, 700, 0.2, 'bandpass');
+      thump(170, 60, 0.16, 0.24);
+    }
   }
 
   function playBreakSound() {
@@ -523,6 +559,7 @@
 
   // ================= نظام الخامات (Skins System) =================
   const SKINS = [
+    { id: 'gems', name: 'الأحجار الكريمة', price: 0, preview: 'linear-gradient(135deg, #2dd4bf, #ef4444 55%, #a855f7)', patternOverlay: 'none' },
     {
       id: 'neon',
       name: 'النيون الطيفي',
@@ -556,8 +593,9 @@
   ];
 
   let coins = parseInt(localStorage.getItem('stack_interlock_coins') || '20', 10);
-  let unlockedSkins = JSON.parse(localStorage.getItem('stack_interlock_unlocked') || '["neon"]');
-  let currentSkin = localStorage.getItem('stack_interlock_skin') || 'neon';
+  let unlockedSkins = JSON.parse(localStorage.getItem('stack_interlock_unlocked') || '["neon","gems"]');
+  if (!unlockedSkins.includes('gems')) unlockedSkins.push('gems');
+  let currentSkin = localStorage.getItem('stack_interlock_skin') || 'gems';
 
   function saveEconomy() {
     localStorage.setItem('stack_interlock_coins', coins);
@@ -698,6 +736,31 @@
   ];
   const modFor = (n) => (n <= 1 ? NO_MOD : MODS[(n - 2) % MODS.length]);
   const curMod = () => modFor(round);
+  // طوب الأحجار الكريمة: كل مرحلة تحمل اسم حجرها ولونه
+  const GEMS = [
+    { name: 'الفيروز', icon: '🩵', h: 174, s: 72, l: 50 },
+    { name: 'الزمرد', icon: '💚', h: 150, s: 68, l: 42 },
+    { name: 'الياقوت', icon: '❤️', h: 352, s: 78, l: 46 },
+    { name: 'الجمشت', icon: '💜', h: 275, s: 62, l: 52 },
+    { name: 'الألماس', icon: '💎', h: 195, s: 88, l: 76 },
+    { name: 'العقيق', icon: '🧡', h: 18, s: 85, l: 52 },
+    { name: 'الزبرجد', icon: '💛', h: 68, s: 68, l: 46 },
+    { name: 'الصفير', icon: '💙', h: 222, s: 78, l: 52 }
+  ];
+  const gemOf = (n) => GEMS[(Math.max(1, n) - 1) % GEMS.length];
+  function roundOfLevel(i) {
+    let n = 1;
+    while (roundEndFor(n) < i) n++;
+    return n;
+  }
+  let lastGemRound = 0;
+
+  // الطوبة الذهبية: واحدة مخبّأة في كل جولة، تعشيقها المثالي يعطي جائزة كبرى ويرمّم البرج
+  let goldFloor = 0;
+  function pickGold() {
+    const total = roundGoal - roundStart;
+    goldFloor = total >= 6 ? roundStart + 3 + Math.floor(Math.random() * (total - 5)) : 0;
+  }
   let round = 1, roundStart = 0, roundGoal = 10, roundPerfect = 0, calm = 0;
   let unlockedRound = +localStorage.getItem('stack_interlock_round') || 1;
   const roundScreen = document.getElementById('round-screen');
@@ -709,7 +772,7 @@
   function renderRounds() {
     document.querySelectorAll('.resume-round').forEach((b) => {
       b.classList.toggle('hidden', unlockedRound <= 1);
-      b.textContent = `▶ تابع من الجولة ${unlockedRound}`;
+      b.textContent = `▶ تابع من مرحلة ${gemOf(unlockedRound).name}`;
     });
   }
   renderRounds();
@@ -727,28 +790,52 @@
   }
 
   // ================= موسيقى تتفاعل مع الأداء =================
+  // طبقات تتراكم: وسادة وجهير دائمًا، ثم أربيجيو، ثم إيقاع مع السلسلة، ثم طبل ولحن في الهوس
   let musicTimer = null, musicStep = 0;
-  const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
-  function musicNote(freq, dur, vol, type) {
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+  const ROOTS = [110, 123.5, 130.8, 146.8, 164.8], CH = [0, -4, 3, -2];
+  const PENT = [0, 3, 7, 10, 12, 15, 19, 22], ARP = [0, 2, 1, 3, 2, 4, 3, 5];
+  const chordRoot = () => ROOTS[(round - 1) % 5] * Math.pow(2, CH[Math.floor(musicStep / 16) % 4] / 12);
+  function musicNote(freq, dur, vol, type, t0) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = t0 || audioCtx.currentTime;
     o.type = type;
     o.frequency.value = freq;
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(audioCtx.destination);
-    o.start(t);
-    o.stop(t + dur + 0.05);
+    o.connect(g); g.connect(getBus());
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function musicPad(freq, dur, vol) {
+    const t = audioCtx.currentTime, g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 800;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    f.connect(g); g.connect(getBus());
+    [-7, 7].forEach((cents) => {
+      const o = audioCtx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = freq;
+      o.detune.value = cents;
+      o.connect(f);
+      o.start(t); o.stop(t + dur + 0.05);
+    });
   }
   function musicTick() {
-    musicTimer = setTimeout(musicTick, fever > 0 ? 190 : combo >= 4 ? 240 : 300);
-    if (!audioCtx || !soundEnabled || state !== 'PLAYING' || audioCtx.state !== 'running') return;
-    const root = [110, 123.5, 130.8, 146.8, 164.8][(round - 1) % 5];
-    const f = (n) => root * Math.pow(2, n / 12);
     const hot = combo >= 4;
-    if (musicStep % 8 === 0) musicNote(f(0), 1.2, 0.05, 'triangle');
-    if (musicStep % 4 === 2) musicNote(f(12), 0.5, 0.02, 'sine');
-    if (hot || musicStep % 2 === 0) musicNote(f(PENTA[Math.floor(Math.random() * (hot ? 8 : 5))] + 12), 0.35, hot ? 0.025 : 0.015, 'sine');
+    musicTimer = setTimeout(musicTick, fever > 0 ? 115 : hot ? 135 : 160);
+    if (!audioCtx || !soundEnabled || state !== 'PLAYING' || audioCtx.state !== 'running') return;
+    const st = musicStep % 16, cr = chordRoot();
+    const n = (semi, oct) => cr * oct * Math.pow(2, semi / 12);
+    if (st === 0) [0, 7, 12].forEach((k) => musicPad(n(k, 2), 2.6, 0.016));
+    if (st === 0 || st === 6 || st === 8 || st === 14) musicNote(n(0, 1), 0.45, 0.07, 'triangle');
+    if (st % 2 === 0) musicNote(n(PENT[ARP[st / 2]] % 24, 4), 0.3, hot ? 0.026 : 0.018, hot ? 'triangle' : 'sine');
+    if (hot && st % 2 === 1) noiseHit(0.04, 7000, 0.012, 'highpass');
+    if (fever > 0) {
+      if (st % 4 === 0) thump(130, 45, 0.18, 0.09);
+      if (st % 4 === 2) musicNote(n(PENT[Math.floor(Math.random() * 8)], 4), 0.25, 0.03, 'triangle');
+    }
     musicStep++;
   }
   function startMusic() { if (!musicTimer) musicTick(); }
@@ -830,11 +917,11 @@
     renderRounds();
     const nc = getDifficultyConfig(roundGoal + 1);
     document.getElementById('rs-stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
-    document.getElementById('rs-title').textContent = `اكتملت الجولة ${round}`;
+    document.getElementById('rs-title').textContent = `اكتملت مرحلة ${gemOf(round).name} ${gemOf(round).icon}`;
     document.getElementById('rs-sub').textContent = `${total} طابقًا · ${roundPerfect} تعشيقًا مثاليًا`;
     document.getElementById('rs-reward').textContent = `+${reward} 🪙` + (stars === 3 ? ' · 🛡 درع هدية' : '');
-    document.getElementById('rs-next').innerHTML = `<b>الجولة ${round + 1}</b> — ${nc.name}<br>الهدف: الطابق ${roundEndFor(round + 1)}${modFor(round + 1).id !== 'none' ? `<br><b style="color:#fbbf24">${modFor(round + 1).icon} ${modFor(round + 1).name}</b>: ${modFor(round + 1).desc}` : ''}<br><span style="color:#94a3b8">${TIPS[nc.stage]}</span>`;
-    document.getElementById('next-round-btn').textContent = `ابدأ الجولة ${round + 1} ▶`;
+    document.getElementById('rs-next').innerHTML = `<b>${gemOf(round + 1).icon} مرحلة ${gemOf(round + 1).name}</b><br>الهدف: الطابق ${roundEndFor(round + 1)}<br>👑 طوبة ذهبية مخبّأة في هذه الجولة${modFor(round + 1).id !== 'none' ? `<br><b style="color:#fbbf24">${modFor(round + 1).icon} ${modFor(round + 1).name}</b>: ${modFor(round + 1).desc}` : ''}<br><span style="color:#94a3b8">${TIPS[nc.stage]}</span>`;
+    document.getElementById('next-round-btn').textContent = `ابدأ مرحلة ${gemOf(round + 1).name} ▶`;
     offerDouble(reward);
     updateHUD();
     setTimeout(() => { if (state === 'ROUND_END') roundScreen.classList.remove('hidden'); }, 700);
@@ -845,6 +932,7 @@
     roundGoal = roundEndFor(round);
     roundPerfect = 0;
     calm = 2;
+    pickGold();
     roundScreen.classList.add('hidden');
     state = 'PLAYING';
     spawnNextBlock();
@@ -896,6 +984,15 @@
       const h = 192 + (index % 5) * 5;
       return { light: `hsl(${h}, 90%, 92%)`, main: `hsl(${h}, 80%, 68%)`, dark: `hsl(${h + 10}, 70%, 42%)` };
     }
+    if (currentSkin === 'gems') {
+      const g = gemOf(roundOfLevel(index));
+      const h = g.h + ((index % 4) - 1.5) * 3;
+      return {
+        light: `hsl(${h}, ${g.s}%, ${Math.min(90, g.l + 17)}%)`,
+        main: `hsl(${h}, ${g.s}%, ${g.l}%)`,
+        dark: `hsl(${h + 6}, ${Math.max(30, g.s - 12)}%, ${Math.max(22, g.l - 24)}%)`
+      };
+    }
     // الافتراضي: النيون الطيفي
     const hue = (hueOffset + index * 9) % 360;
     return { light: `hsl(${hue}, 85%, 70%)`, main: `hsl(${hue}, 78%, 56%)`, dark: `hsl(${hue}, 75%, 36%)` };
@@ -938,6 +1035,15 @@
     ctx.fillRect(x - 2, y - 2, w + 4, h + TOOTH_DEPTH + 4);
     ctx.fillStyle = 'rgba(255,255,255,0.4)';
     ctx.fillRect(x, y, w, 2);
+    if (currentSkin === 'gems' && !isGold) {
+      ctx.fillStyle = 'rgba(255,255,255,0.17)';
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.1, y); ctx.lineTo(x + w * 0.3, y); ctx.lineTo(x + w * 0.18, y + h); ctx.lineTo(x - w * 0.02, y + h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.09)';
+      ctx.fillRect(x + w * 0.55, y, w * 0.07, h);
+    }
     if (w > 60) {
       ctx.fillStyle = 'rgba(255,255,255,0.3)';
       ctx.beginPath(); ctx.arc(x + 11, y + h / 2, 2.8, 0, 7); ctx.arc(x + w - 11, y + h / 2, 2.8, 0, 7); ctx.fill();
@@ -1038,7 +1144,7 @@
     combo = 0;
     maxCombo = 0;
     reviveUsed = false;
-    bonusPaid = 0; slowNext = false; lastStage = 0; fever = 0; shield = 0;
+    bonusPaid = 0; slowNext = false; lastStage = 0; lastGemRound = 0; fever = 0; shield = 0;
     challengeBeaten = false;
     hueOffset = Math.floor(Math.random() * 360);
 
@@ -1062,6 +1168,7 @@
     roundGoal = roundEndFor(round);
     roundPerfect = 0;
     calm = 0;
+    pickGold();
     for (let i = 1; i <= roundStart; i++) {
       stack.push({
         x: baseX, y: baseY - i * BLOCK_HEIGHT, w: baseW, h: BLOCK_HEIGHT,
@@ -1088,9 +1195,8 @@
     const cfg = getDifficultyConfig(nextLevel);
     const nextCfg = getDifficultyConfig(nextLevel + 1);
 
-    stageBadge.textContent = `الجولة ${round} ${curMod().icon}: ${score - roundStart}/${roundGoal - roundStart}`;
+    stageBadge.textContent = `${gemOf(round).icon} ${gemOf(round).name} ${curMod().icon}: ${score - roundStart}/${roundGoal - roundStart}`;
     if (cfg.stage !== lastStage) {
-      if (lastStage) showComboText('🚀 ' + cfg.name);
       lastStage = cfg.stage;
     }
 
@@ -1106,12 +1212,18 @@
       bottomPattern: prev.topPattern,
       color: getBlockColor(nextLevel),
       dir: startFromLeft ? 1 : -1,
-      baseSpeed: cfg.speed * (slowNext ? 0.6 : 1) * Math.min(1.2, width / 430) * (calm > 0 ? 0.75 : 1) * curMod().speed,
+      baseSpeed: cfg.speed * (slowNext ? 0.6 : 1) * Math.min(1.2, width / 430) * (calm > 0 ? 0.75 : 1) * curMod().speed * (nextLevel === goldFloor ? 1.2 : 1),
       easeMovement: cfg.easeMovement,
-      tolerance: cfg.tolerance * curMod().tol,
-      isGold: nextLevel % 10 === 0 || fever > 0
+      tolerance: cfg.tolerance * curMod().tol * (nextLevel === goldFloor ? 0.9 : 1),
+      isGold: nextLevel % 10 === 0 || fever > 0 || nextLevel === goldFloor,
+      golden: nextLevel === goldFloor
     };
     if (calm > 0) calm--;
+    if (nextLevel === goldFloor) setTimeout(() => { if (state === 'PLAYING' && activeBlock && activeBlock.golden) showComboText('👑 الطوبة الذهبية! عشّقها بدقة للجائزة الكبرى'); }, 400);
+    if (round !== lastGemRound) {
+      lastGemRound = round;
+      if (tutDone || round > 1) showComboText(`${gemOf(round).icon} مرحلة ${gemOf(round).name}`);
+    }
     if (!tutDone) {
       if (score < 3) showComboText(TUT[score]);
       else { tutDone = true; localStorage.setItem('stack_interlock_tut', '1'); }
@@ -1151,6 +1263,25 @@
       if (combo > maxCombo) maxCombo = combo;
       roundPerfect++;
       if (combo % 5 === 0) slowNext = true;
+      if (curr.golden) {
+        curr.goldDone = true;
+        const bonus = 15 + round * 5;
+        coins += bonus;
+        sessionCoins += bonus;
+        saveEconomy();
+        const full = stack[0].w;
+        if (curr.w < full) {
+          curr.x = Math.max(10, Math.min(width - full - 10, curr.x - (full - curr.w) / 2));
+          curr.w = full;
+        }
+        curr.color = { light: '#fef9c3', main: '#fbbf24', dark: '#b45309' };
+        shakeTime = 10;
+        for (let k = 0; k < 3; k++) spawnPerfectSparks(curr.x, curr.y, curr.w);
+        if (soundEnabled && audioCtx) {
+          [0, 4, 7, 12, 16].forEach((k, i) => musicNote(chordRoot() * 4 * Math.pow(2, k / 12), 0.5, 0.12, 'triangle', audioCtx.currentTime + i * 0.07));
+        }
+        setTimeout(() => showComboText(`👑 الطوبة الذهبية! +${bonus}🪙 وبرج مُرمَّم`), 60);
+      }
 
       // مكافأة عملة ذهبية عند كل تعشيق مثالي
       const gain = (fever > 0 ? 2 : 1) * curMod().coin;
@@ -1200,6 +1331,8 @@
       shakeTime = 4;
       navigator.vibrate?.(30);
     }
+
+    if (curr.golden && !curr.goldDone) showComboText('👑 فاتتك الطوبة الذهبية، لعلها تعود في الجولة القادمة');
 
     if (curr.w < 8) {
       playBreakSound();
@@ -1512,7 +1645,7 @@
       ctx.fillStyle = '#fbbf24';
       ctx.font = '700 13px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`🏁 نهاية الجولة ${round}`, width / 2, gy - 8);
+      ctx.fillText(`🏁 نهاية مرحلة ${gemOf(round).name}`, width / 2, gy - 8);
       ctx.restore();
     }
 
@@ -1532,6 +1665,17 @@
         ctx.restore();
       }
       drawInterlockBlock(activeBlock, activeBlock.isGold);
+      if (activeBlock.golden) {
+        const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 160);
+        ctx.save();
+        ctx.font = '22px serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('👑', activeBlock.x + activeBlock.w / 2, activeBlock.y - 8 - pulse * 4);
+        ctx.globalAlpha = 0.25 + 0.2 * pulse;
+        ctx.fillStyle = '#fff7ae';
+        ctx.fillRect(activeBlock.x, activeBlock.y, activeBlock.w, BLOCK_HEIGHT * 0.4);
+        ctx.restore();
+      }
     }
 
     for (const d of debris) {
