@@ -339,7 +339,7 @@
     <div class="stats-card" id="daily-card" style="grid-template-columns:1fr;gap:0;text-align:right"><div id="missions"></div></div>
     <button class="btn btn-gold" id="gift-btn"></button>
     <button class="btn btn-gold resume-round hidden"></button>
-    <div style="position:absolute;bottom:8px;left:12px;font-size:.65rem;opacity:.4">نسخة 10</div>
+    <div style="position:absolute;bottom:8px;left:12px;font-size:.65rem;opacity:.4">نسخة 11</div>
     <button class="btn btn-gold hidden" id="install-btn">📲 ثبّت اللعبة على جهازك</button>
     <button class="btn" id="start-btn">ابدأ البناء</button>
     <button class="btn btn-secondary" id="open-shop-btn">🎨 متجر الخامات والأنماط</button>
@@ -796,6 +796,13 @@
     return [mix(a[1], b[1]), mix(a[2], b[2])];
   }
 
+  const LAYERS = ['الغسق', 'الشروق', 'النهار', 'الغلاف العلوي', 'الفضاء', 'المجرة'];
+  function layerName(h) {
+    let i = 0;
+    while (i < SKY.length - 1 && h >= SKY[i + 1][0]) i++;
+    return LAYERS[i];
+  }
+
   // ================= موسيقى تتفاعل مع الأداء =================
   // طبقات تتراكم: وسادة وجهير دائمًا، ثم أربيجيو، ثم إيقاع مع السلسلة، ثم طبل ولحن في الهوس
   let musicTimer = null, musicStep = 0;
@@ -1242,7 +1249,7 @@
     if (nextLevel === goldFloor) setTimeout(() => { if (state === 'PLAYING' && activeBlock && activeBlock.golden) showComboText('👑 الطوبة الذهبية! عشّقها بدقة للجائزة الكبرى'); }, 400);
     if (round !== lastGemRound) {
       lastGemRound = round;
-      if (tutDone || round > 1) showComboText(`${gemOf(round).icon} مرحلة ${gemOf(round).name}`);
+      if (tutDone || round > 1) showComboText(`${gemOf(round).icon} مرحلة ${gemOf(round).name} · ${layerName(score)}`);
     }
     if (!tutDone) {
       if (score < 3) showComboText(TUT[score]);
@@ -1601,6 +1608,87 @@
       ctx.beginPath(); ctx.ellipse(px, py, 76, 16, -0.35, 0, 7); ctx.stroke();
       ctx.globalAlpha = 1;
     }
+    const tw = performance.now() / 1000;
+    // طيور في طبقة الأرض القريبة
+    const bf = clamp01((wh - 1) / 4) * (1 - clamp01((wh - 22) / 8));
+    if (bf > 0.02) {
+      ctx.strokeStyle = `rgba(15, 23, 42, ${0.55 * bf})`;
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 4; i++) {
+        const bx = ((i * 173 + tw * (38 + i * 9)) % (width + 120)) - 60;
+        const by = ((i * 131 + cameraY * 0.25) % (height * 0.7)) + 30 + Math.sin(tw * 3 + i) * 6;
+        const fl = Math.sin(tw * 8 + i) * 4;
+        ctx.beginPath();
+        ctx.moveTo(bx - 9, by + fl);
+        ctx.quadraticCurveTo(bx - 4, by - 4, bx, by);
+        ctx.quadraticCurveTo(bx + 4, by - 4, bx + 9, by + fl);
+        ctx.stroke();
+      }
+    }
+    // تلال بعيدة تتحرك ببطء ثم تغيب مع الصعود
+    if (stack.length && wh < 14) {
+      const gs = stack[0].y + stack[0].h;
+      ctx.globalAlpha = 1 - clamp01(wh / 14);
+      [[0.6, 'rgba(30, 41, 59, 0.9)', 38, 0.011], [0.8, 'rgba(15, 23, 42, 0.95)', 26, 0.017]].forEach(([par, col, amp, fr], k) => {
+        const base = gs + cameraY * par - 6;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(0, height + 80);
+        for (let x = 0; x <= width + 12; x += 12) ctx.lineTo(x, base - (Math.sin(x * fr + k * 2) * 0.5 + 0.5) * amp);
+        ctx.lineTo(width, height + 80);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    }
+    // سديم ملوّن في الفضاء
+    const neb = clamp01((wh - 72) / 12);
+    if (neb > 0.02) {
+      [[0.75, 0.35, '168,85,247'], [0.2, 0.62, '56,189,248'], [0.65, 0.8, '244,114,182']].forEach(([fx, fy, c], i) => {
+        const cx = width * fx, cy = (height * fy + cameraY * 0.06 * (i + 1)) % (height + 200);
+        const rg = ctx.createRadialGradient(cx, cy, 10, cx, cy, 170);
+        rg.addColorStop(0, `rgba(${c}, ${0.24 * neb})`);
+        rg.addColorStop(1, `rgba(${c}, 0)`);
+        ctx.fillStyle = rg;
+        ctx.fillRect(cx - 170, cy - 170, 340, 340);
+      });
+    }
+    // كوكب أحمر بقمر يدور
+    const p2 = clamp01((wh - 85) / 12);
+    if (p2 > 0.02) {
+      const px = width * 0.8, py = 330 + Math.cos(tw / 7) * 10;
+      ctx.globalAlpha = p2;
+      const rg = ctx.createRadialGradient(px - 10, py - 10, 3, px, py, 32);
+      rg.addColorStop(0, '#fca5a5');
+      rg.addColorStop(1, '#7f1d1d');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(px, py, 32, 0, 7); ctx.fill();
+      ctx.fillStyle = '#e5e7eb';
+      ctx.beginPath(); ctx.arc(px + Math.cos(tw) * 56, py + Math.sin(tw) * 15, 6, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // عملاق غازي ضخم يظهر قرب المجرة
+    const p3 = clamp01((wh - 105) / 12);
+    if (p3 > 0.02) {
+      ctx.globalAlpha = p3;
+      const gx = width * 0.05, gy = height * 0.88;
+      const gg = ctx.createRadialGradient(gx + 30, gy - 30, 10, gx, gy, 130);
+      gg.addColorStop(0, '#fde68a');
+      gg.addColorStop(0.6, '#d97706');
+      gg.addColorStop(1, '#78350f');
+      ctx.fillStyle = gg;
+      ctx.beginPath(); ctx.arc(gx, gy, 130, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // شهاب يعبر كل ست ثوانٍ
+    if (wh > 45) {
+      const ph = tw % 6;
+      if (ph < 0.7) {
+        const pp = ph / 0.7, sx = width * (0.95 - 0.6 * pp), sy = 60 + 260 * pp;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.9 * (1 - pp) * clamp01((wh - 45) / 15)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 70, sy - 48); ctx.stroke();
+      }
+    }
     if (curMod().tint) {
       ctx.fillStyle = curMod().tint;
       ctx.fillRect(0, 0, width, height);
@@ -1615,9 +1703,9 @@
     ctx.fillRect(mx - 90, my - 90, 180, 180);
     ctx.globalAlpha = 1;
     ctx.fillStyle = '#fff';
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 70; i++) {
       const depth = 0.15 + (i % 4) * 0.1;
-      ctx.globalAlpha = (0.2 + (i % 3) * 0.2) * sf;
+      ctx.globalAlpha = (0.2 + (i % 3) * 0.2) * sf * (0.75 + 0.25 * Math.sin(performance.now() / 500 + i));
       ctx.fillRect((i * 97.3) % width, ((i * 61.7 + cameraY * depth) % height + height) % height, 1.6, 1.6);
     }
     ctx.globalAlpha = 1;
@@ -1653,6 +1741,16 @@
       ctx.fillRect(-20, g.y + g.h, width + 40, 800);
       ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
       ctx.fillRect(-20, g.y + g.h, width + 40, 2);
+      // مدينة صغيرة خلف البرج
+      for (let i = -1; i * 38 < width + 40; i++) {
+        const bh = 28 + (Math.abs(i * 53 + 17) % 5) * 14 + (Math.abs(i) % 3) * 6;
+        ctx.fillStyle = '#0a1424';
+        ctx.fillRect(i * 38, g.y + g.h - bh, 32, bh);
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.55)';
+        for (let wy = 0; wy < bh - 12; wy += 12) {
+          if ((Math.abs(i) * 7 + wy) % 3 !== 0) ctx.fillRect(i * 38 + 6, g.y + g.h - bh + 6 + wy, 4, 5);
+        }
+      }
     }
 
     if (stack.length && state !== 'START') {
