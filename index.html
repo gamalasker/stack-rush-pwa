@@ -596,6 +596,12 @@
   let unlockedSkins = JSON.parse(localStorage.getItem('stack_interlock_unlocked') || '["neon","gems"]');
   if (!unlockedSkins.includes('gems')) unlockedSkins.push('gems');
   let currentSkin = localStorage.getItem('stack_interlock_skin') || 'gems';
+  // تفعيل خامة الأحجار الكريمة مرة واحدة لمن كانت له خامة محفوظة قبل هذا التحديث
+  if (!localStorage.getItem('stack_interlock_gems_seen')) {
+    currentSkin = 'gems';
+    localStorage.setItem('stack_interlock_skin', 'gems');
+    localStorage.setItem('stack_interlock_gems_seen', '1');
+  }
 
   function saveEconomy() {
     localStorage.setItem('stack_interlock_coins', coins);
