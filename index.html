@@ -11,6 +11,12 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon-192.png" type="image/png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <!-- AdSense H5 Games Ads: بدّل ca-pub-XXXXXXXXXXXXXXXX بمعرّف ناشرك، واحذف data-adbreak-test="on" عند النشر الفعلي -->
+  <script async data-adbreak-test="on" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+  <script>
+    window.adsbygoogle = window.adsbygoogle || [];
+    window.adBreak = window.adConfig = function (o) { adsbygoogle.push(o); };
+  </script>
   <title>رصّ واصعد: التعشيق | Stack Rush Interlock</title>
   <style>
     :root {
@@ -357,6 +363,7 @@
     <div id="rs-reward" style="font-size:1.5rem;font-weight:800;color:#fbbf24;margin:6px 0 14px"></div>
     <p id="rs-rest" style="color:#94a3b8;margin:0 0 10px">استرح قليلًا، فقد أحسنتَ البناء</p>
     <div id="rs-next" style="background:rgba(255,255,255,.07);border-radius:14px;padding:12px 16px;max-width:330px;line-height:1.8;font-size:.95rem;margin-bottom:16px"></div>
+    <button class="btn btn-gold hidden" id="double-btn"></button>
     <button class="btn" id="next-round-btn">ابدأ الجولة التالية</button>
   </div>
 
@@ -679,6 +686,18 @@
   let shakeTime = 0;
   let reviveUsed = false;
   let bonusPaid = 0, slowNext = false, lastStage = 0, fever = 0, shield = 0;
+  let tutDone = localStorage.getItem('stack_interlock_tut') === '1';
+  const TUT = ['👆 اضغط حين تتطابق الأسنان', 'التعشيق الدقيق يكبّر البرج ويجمع العملات', 'السلسلة المتتالية تفتح وضع الهوس 🔥'];
+  // قواعد خاصة تتبدّل مع الجولات (الجولة 1 عادية للتعلّم)
+  const NO_MOD = { id: 'none', icon: '', name: '', desc: '', speed: 1, tol: 1, coin: 1, reward: 1, tint: '' };
+  const MODS = [
+    { id: 'speed', icon: '⚡', name: 'جولة السرعة', desc: 'حركة أسرع وعملات التعشيق مضاعفة', speed: 1.25, tol: 1, coin: 2, reward: 1, tint: 'rgba(239,68,68,0.10)' },
+    { id: 'precision', icon: '🎯', name: 'جولة الدقة', desc: 'هامش التعشيق أضيق ومكافأة الجولة ×1.5', speed: 1, tol: 0.6, coin: 1, reward: 1.5, tint: 'rgba(168,85,247,0.10)' },
+    { id: 'calm', icon: '🌙', name: 'جولة الهدوء', desc: 'حركة أبطأ لتلتقط أنفاسك', speed: 0.8, tol: 1, coin: 1, reward: 1, tint: 'rgba(59,130,246,0.12)' },
+    { id: 'treasure', icon: '💎', name: 'جولة الكنز', desc: 'كل تعشيق مثالي يمنحك 3 عملات', speed: 1.1, tol: 1, coin: 3, reward: 1, tint: 'rgba(251,191,36,0.10)' }
+  ];
+  const modFor = (n) => (n <= 1 ? NO_MOD : MODS[(n - 2) % MODS.length]);
+  const curMod = () => modFor(round);
   let round = 1, roundStart = 0, roundGoal = 10, roundPerfect = 0, calm = 0;
   let unlockedRound = +localStorage.getItem('stack_interlock_round') || 1;
   const roundScreen = document.getElementById('round-screen');
@@ -694,12 +713,69 @@
     });
   }
   renderRounds();
+  // ================= الإعلانات (AdSense H5 Games) =================
+  // تعمل فقط حين يكون معرّف الناشر حقيقيًا في وسم السكربت بالأعلى؛ وإلا تبقى اللعبة بلا إعلانات
+  const adSrc = document.querySelector('script[src*="adsbygoogle"]');
+  const adClient = adSrc ? new URL(adSrc.src).searchParams.get('client') || '' : '';
+  const ADS_ON = /^ca-pub-\d+$/.test(adClient);
+  let adShowing = false, adWasSound = true, reviveShowAd = null, doubleShow = null;
+  const doubleBtn = document.getElementById('double-btn');
+  const adBefore = () => { adShowing = true; adWasSound = soundEnabled; soundEnabled = false; };
+  const adAfter = () => { adShowing = false; soundEnabled = adWasSound; };
+  if (ADS_ON) adConfig({ preloadAdBreaks: 'on', sound: soundEnabled ? 'on' : 'off' });
+
+  // مكافأة 1: إحياء البرج بعد الخسارة
+  function offerRevive() {
+    reviveShowAd = null;
+    if (!ADS_ON) return;
+    adBreak({
+      type: 'reward', name: 'revive_tower',
+      beforeReward: (show) => { reviveShowAd = show; reviveBtn.textContent = '🎬 شاهد إعلانًا لإصلاح القفل والاستمرار'; },
+      beforeAd: adBefore, afterAd: adAfter,
+      adDismissed: () => setTimeout(offerRevive, 800),
+      adViewed: () => { reviveShowAd = null; doRevive(); }
+    });
+  }
+  // مكافأة 2: مضاعفة مكافأة الجولة
+  function offerDouble(reward) {
+    doubleBtn.classList.add('hidden');
+    doubleShow = null;
+    if (!ADS_ON) return;
+    adBreak({
+      type: 'reward', name: 'double_round_reward',
+      beforeReward: (show) => {
+        doubleShow = show;
+        doubleBtn.textContent = `🎬 شاهد إعلانًا لتضاعف المكافأة (+${reward}🪙)`;
+        doubleBtn.classList.remove('hidden');
+      },
+      beforeAd: adBefore, afterAd: adAfter,
+      adViewed: () => {
+        coins += reward; sessionCoins += reward;
+        saveEconomy(); updateHUD();
+        document.getElementById('rs-reward').textContent += ` · ✨ ضوعفت`;
+      }
+    });
+  }
+  doubleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    doubleBtn.classList.add('hidden');
+    if (doubleShow) { const f = doubleShow; doubleShow = null; f(); }
+  });
+  // إعلان بيني بين الجولات: مرة كل 3 جولات فقط
+  function roundInterstitial() {
+    if (!ADS_ON || round % 3 !== 0) return nextRound();
+    let done = false;
+    const go = () => { if (!done) { done = true; nextRound(); } };
+    adBreak({ type: 'next', name: 'between_rounds', beforeAd: adBefore, afterAd: adAfter, adBreakDone: go });
+    setTimeout(() => { if (!adShowing) go(); }, 1500);
+  }
+
   function endRound() {
     state = 'ROUND_END';
     activeBlock = null;
     const total = roundGoal - roundStart;
     const stars = roundPerfect >= total * 0.6 ? 3 : roundPerfect >= total * 0.3 ? 2 : 1;
-    const reward = round * 10 + stars * 5;
+    const reward = Math.round((round * 10 + stars * 5) * curMod().reward);
     coins += reward;
     sessionCoins += reward;
     saveEconomy();
@@ -717,8 +793,9 @@
     document.getElementById('rs-title').textContent = `اكتملت الجولة ${round}`;
     document.getElementById('rs-sub').textContent = `${total} طابقًا · ${roundPerfect} تعشيقًا مثاليًا`;
     document.getElementById('rs-reward').textContent = `+${reward} 🪙` + (stars === 3 ? ' · 🛡 درع هدية' : '');
-    document.getElementById('rs-next').innerHTML = `<b>الجولة ${round + 1}</b> — ${nc.name}<br>الهدف: الطابق ${roundEndFor(round + 1)}<br><span style="color:#94a3b8">${TIPS[nc.stage]}</span>`;
+    document.getElementById('rs-next').innerHTML = `<b>الجولة ${round + 1}</b> — ${nc.name}<br>الهدف: الطابق ${roundEndFor(round + 1)}${modFor(round + 1).id !== 'none' ? `<br><b style="color:#fbbf24">${modFor(round + 1).icon} ${modFor(round + 1).name}</b>: ${modFor(round + 1).desc}` : ''}<br><span style="color:#94a3b8">${TIPS[nc.stage]}</span>`;
     document.getElementById('next-round-btn').textContent = `ابدأ الجولة ${round + 1} ▶`;
+    offerDouble(reward);
     updateHUD();
     setTimeout(() => { if (state === 'ROUND_END') roundScreen.classList.remove('hidden'); }, 700);
   }
@@ -731,6 +808,7 @@
     roundScreen.classList.add('hidden');
     state = 'PLAYING';
     spawnNextBlock();
+    if (curMod().id !== 'none') setTimeout(() => { if (state === 'PLAYING') showComboText(`${curMod().icon} ${curMod().name}: ${curMod().desc}`); }, 1300);
   }
   let hueOffset = Math.floor(Math.random() * 360);
 
@@ -969,7 +1047,7 @@
     const cfg = getDifficultyConfig(nextLevel);
     const nextCfg = getDifficultyConfig(nextLevel + 1);
 
-    stageBadge.textContent = `الجولة ${round}: ${score - roundStart}/${roundGoal - roundStart}`;
+    stageBadge.textContent = `الجولة ${round} ${curMod().icon}: ${score - roundStart}/${roundGoal - roundStart}`;
     if (cfg.stage !== lastStage) {
       if (lastStage) showComboText('🚀 ' + cfg.name);
       lastStage = cfg.stage;
@@ -987,12 +1065,16 @@
       bottomPattern: prev.topPattern,
       color: getBlockColor(nextLevel),
       dir: startFromLeft ? 1 : -1,
-      baseSpeed: cfg.speed * (slowNext ? 0.6 : 1) * Math.min(1.2, width / 430) * (calm > 0 ? 0.75 : 1),
+      baseSpeed: cfg.speed * (slowNext ? 0.6 : 1) * Math.min(1.2, width / 430) * (calm > 0 ? 0.75 : 1) * curMod().speed,
       easeMovement: cfg.easeMovement,
-      tolerance: cfg.tolerance,
+      tolerance: cfg.tolerance * curMod().tol,
       isGold: nextLevel % 10 === 0 || fever > 0
     };
     if (calm > 0) calm--;
+    if (!tutDone) {
+      if (score < 3) showComboText(TUT[score]);
+      else { tutDone = true; localStorage.setItem('stack_interlock_tut', '1'); }
+    }
     if (slowNext) {
       showComboText('⏳ تباطؤ زمني: الطابق التالي أهدأ');
       slowNext = false;
@@ -1022,7 +1104,7 @@
       return;
     }
 
-    if (absDelta <= curr.tolerance * (fever > 0 ? 2 : 1)) {
+    if (absDelta <= curr.tolerance * (fever > 0 ? 2 : 1) * (curr.w < stack[0].w * 0.3 ? 1.5 : 1)) {
       curr.x = prev.x;
       combo++;
       if (combo > maxCombo) maxCombo = combo;
@@ -1030,7 +1112,7 @@
       if (combo % 5 === 0) slowNext = true;
 
       // مكافأة عملة ذهبية عند كل تعشيق مثالي
-      const gain = fever > 0 ? 2 : 1;
+      const gain = (fever > 0 ? 2 : 1) * curMod().coin;
       coins += gain;
       sessionCoins += gain;
       saveEconomy();
@@ -1164,6 +1246,8 @@
 
     if (score >= 10 && !reviveUsed) {
       reviveBtn.classList.remove('hidden');
+      reviveBtn.textContent = '🛠️ إصلاح القفل والاستمرار';
+      offerRevive();
     } else {
       reviveBtn.classList.add('hidden');
     }
@@ -1173,11 +1257,15 @@
 
   reviveBtn.addEventListener('click', (e) => {
     e.stopPropagation();
+    if (reviveShowAd) { const f = reviveShowAd; reviveShowAd = null; f(); return; }
+    doRevive();
+  });
+  function doRevive() {
     reviveUsed = true;
     gameoverScreen.classList.add('hidden');
     state = 'PLAYING';
     spawnNextBlock();
-  });
+  }
 
   // مشاركة رابط التحدي المباشر (?challenge=SCORE)
   shareBtn.addEventListener('click', async (e) => {
@@ -1281,6 +1369,10 @@
       ctx.stroke();
     }
 
+    if (curMod().tint) {
+      ctx.fillStyle = curMod().tint;
+      ctx.fillRect(0, 0, width, height);
+    }
     const mx = width * 0.78, my = 100 + cameraY * 0.08;
     const mg = ctx.createRadialGradient(mx, my, 4, mx, my, 80);
     mg.addColorStop(0, 'rgba(253,230,138,0.95)');
@@ -1350,11 +1442,14 @@
     }
 
     if (activeBlock) {
-      if (score < 12) {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-        ctx.setLineDash([4, 4]);
-        ctx.strokeRect(stack[stack.length - 1].x, activeBlock.y, stack[stack.length - 1].w, BLOCK_HEIGHT);
-        ctx.setLineDash([]);
+      if (score < 30) {
+        const pv = stack[stack.length - 1];
+        ctx.save();
+        ctx.strokeStyle = score < 12 ? 'rgba(255, 255, 255, 0.3)' : 'rgba(255, 255, 255, 0.1)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 5]);
+        ctx.strokeRect(pv.x, activeBlock.y, pv.w, BLOCK_HEIGHT);
+        ctx.restore();
       }
       drawInterlockBlock(activeBlock, activeBlock.isGold);
     }
@@ -1380,6 +1475,19 @@
     }
 
     ctx.restore();
+
+    if (state === 'PLAYING' && (combo > 0 || fever > 0)) {
+      const bw = Math.min(180, width * 0.5), bx = (width - bw) / 2, by = height - 26;
+      const pct = fever > 0 ? fever / 4 : (combo % 8) / 8;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.fillRect(bx, by, bw, 8);
+      ctx.fillStyle = fever > 0 ? '#fbbf24' : '#38bdf8';
+      ctx.fillRect(bx, by, bw * pct, 8);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(fever > 0 ? `🔥 هوس ×${fever}` : `سلسلة ${combo}`, width / 2, by - 6);
+    }
   }
 
   let lastT = performance.now(), dt = 1;
@@ -1431,7 +1539,7 @@
   startBtn.addEventListener('click', () => startGame(1));
   restartBtn.addEventListener('click', () => startGame(1));
   document.querySelectorAll('.resume-round').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); startGame(unlockedRound); }));
-  document.getElementById('next-round-btn').addEventListener('click', (e) => { e.stopPropagation(); nextRound(); });
+  document.getElementById('next-round-btn').addEventListener('click', (e) => { e.stopPropagation(); roundInterstitial(); });
 
   loop();
 })();
