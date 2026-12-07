@@ -335,7 +335,7 @@
       <button id="pause-btn" title="إيقاف مؤقت">⏸</button>
       <button id="sound-btn" title="الصوت">🔊</button>
     </div>
-    <div id="challenge-banner" class="hidden">🎯 تحدي صديقك: تجاوز الطابق <span id="target-floor-hud">0</span></div>
+    <div id="challenge-banner" class="hidden">🎯 تحدي صديقك: تجاوز الطبقة <span id="target-floor-hud">0</span></div>
     <div id="score-display">0</div>
     <div id="combo-banner">⚡ تعشيق مثالي x2</div>
   </div>
@@ -349,7 +349,7 @@
     <div class="stats-card" id="daily-card" style="grid-template-columns:1fr;gap:0;text-align:right"><div id="missions"></div></div>
     <button class="btn btn-gold" id="gift-btn"></button>
     <button class="btn btn-gold resume-round hidden"></button>
-    <div style="position:absolute;bottom:8px;left:12px;font-size:.65rem;opacity:.4">نسخة 14</div>
+    <div style="position:absolute;bottom:8px;left:12px;font-size:.65rem;opacity:.4">نسخة 15</div>
     <button class="btn btn-gold hidden" id="install-btn">📲 ثبّت اللعبة على جهازك</button>
     <button class="btn" id="start-btn">ابدأ البناء</button>
     <button class="btn btn-secondary" id="open-shop-btn">🎨 متجر الخامات والأنماط</button>
@@ -469,7 +469,7 @@
     challengeBanner.classList.remove('hidden');
     targetFloorHud.textContent = challengeTarget;
     document.getElementById('start-subtitle').textContent =
-      `صديقك تحدّاك أن تتجاوز الطابق (${challengeTarget})! هل تستطيع كسر رقمه؟`;
+      `صديقك تحدّاك أن تتجاوز الطبقة (${challengeTarget})! هل تستطيع كسر رقمه؟`;
   }
 
   // ضبط أبعاد الكانفاس
@@ -682,7 +682,7 @@
   // ================= المهام اليومية والهدية =================
   const today = new Date().toDateString();
   const MISSIONS = [
-    { id: 'floor', txt: 'اصعد إلى الطابق 25', goal: 25, key: 'maxFloor', reward: 25 },
+    { id: 'floor', txt: 'اصعد إلى الطبقة 25', goal: 25, key: 'maxFloor', reward: 25 },
     { id: 'combo', txt: 'سلسلة تعشيق من 8', goal: 8, key: 'maxCombo', reward: 20 },
     { id: 'games', txt: 'العب 5 جولات', goal: 5, key: 'games', reward: 15 }
   ];
@@ -787,6 +787,8 @@
     return n;
   }
   let lastGemRound = 0;
+  // الهرم يضيق مع الارتفاع: أقصى عرض للطبقة يتناقص حتى 32% عند الطبقة 100 ثم يعلوه رأس الهرم
+  const capW = (lvl) => stack[0].w * (1 - 0.68 * Math.min(1, lvl / 100));
 
   // الطوبة الذهبية: واحدة مخبّأة في كل جولة، تعشيقها المثالي يعطي جائزة كبرى ويرمّم البرج
   let goldFloor = 0;
@@ -1192,12 +1194,12 @@
     const nc = getDifficultyConfig(roundGoal + 1);
     document.getElementById('rs-stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
     document.getElementById('rs-title').textContent = `اكتملت طبقة ${gemOf(round).name} ${gemOf(round).icon}`;
-    document.getElementById('rs-sub').textContent = `${total} طابقًا · ${roundPerfect} تعشيقًا مثاليًا`;
+    document.getElementById('rs-sub').textContent = `${total} طبقة · ${roundPerfect} تعشيقًا مثاليًا`;
     const got = giveSpell();
     document.getElementById('rs-reward').textContent = `+${reward} 🪙` + (stars === 3 ? ' · 🛡 درع هدية' : '') + ` · ${got.icon} ${got.name}`;
     const sc = collectScroll(round);
     document.getElementById('rs-scroll').innerHTML = `<div class="papyrus">${scrollHTML(sc.i, sc.isNew)}</div>`;
-    document.getElementById('rs-next').innerHTML = `<b>${gemOf(round + 1).icon} طبقة ${gemOf(round + 1).name}</b><br>الهدف: الطابق ${roundEndFor(round + 1)}<br>👑 طوبة ذهبية مخبّأة في هذه الجولة${modFor(round + 1).id !== 'none' ? `<br><b style="color:#fbbf24">${modFor(round + 1).icon} ${modFor(round + 1).name}</b>: ${modFor(round + 1).desc}` : ''}<br><span style="color:#94a3b8">${TIPS[nc.stage]}</span>`;
+    document.getElementById('rs-next').innerHTML = `<b>${gemOf(round + 1).icon} طبقة ${gemOf(round + 1).name}</b><br>الهدف: الطبقة ${roundEndFor(round + 1)}<br>👑 طوبة ذهبية مخبّأة في هذه الجولة${modFor(round + 1).id !== 'none' ? `<br><b style="color:#fbbf24">${modFor(round + 1).icon} ${modFor(round + 1).name}</b>: ${modFor(round + 1).desc}` : ''}<br><span style="color:#94a3b8">${TIPS[nc.stage]}</span>`;
     document.getElementById('next-round-btn').textContent = `ابدأ طبقة ${gemOf(round + 1).name} ▶`;
     offerDouble(reward);
     updateHUD();
@@ -1485,7 +1487,7 @@
     pickGold();
     for (let i = 1; i <= roundStart; i++) {
       stack.push({
-        x: baseX, y: baseY - i * BLOCK_HEIGHT, w: baseW, h: BLOCK_HEIGHT,
+        x: baseX + (baseW - capW(i)) / 2, y: baseY - i * BLOCK_HEIGHT, w: capW(i), h: BLOCK_HEIGHT,
         topPattern: getDifficultyConfig(i + 1).pattern,
         bottomPattern: getDifficultyConfig(i).pattern,
         glyph: i % 4,
@@ -1545,7 +1547,7 @@
       else { tutDone = true; localStorage.setItem('stack_interlock_tut', '1'); }
     }
     if (slowNext) {
-      showComboText('⏳ تباطؤ زمني: الطابق التالي أهدأ');
+      showComboText('⏳ تباطؤ زمني: الطبقة التالية أهدأ');
       slowNext = false;
     }
   }
@@ -1604,8 +1606,8 @@
       sessionCoins += gain;
       saveEconomy();
 
-      if (combo >= 3 && curr.w < width * INITIAL_WIDTH_RATIO) {
-        const grow = Math.min(22, width * INITIAL_WIDTH_RATIO - curr.w);
+      if (combo >= 3 && curr.w < capW(stack.length) - 0.5) {
+        const grow = Math.min(22, capW(stack.length) - curr.w);
         curr.w += grow;
         curr.x = Math.max(10, Math.min(width - curr.w - 10, curr.x - grow / 2));
         showComboText(`✨ توسّع التعشيق +1🪙 (x${combo})`);
@@ -1657,6 +1659,13 @@
         curr.x = Math.max(10, Math.min(width - full - 10, curr.x - (full - curr.w) / 2));
         curr.w = full;
         showComboText('🪶 ريشة تحوت رمّمت البرج');
+      }
+    }
+    {
+      const capNow = capW(stack.length);
+      if (curr.w > capNow) {
+        curr.x += (curr.w - capNow) / 2;
+        curr.w = capNow;
       }
     }
     if (curr.golden && !curr.goldDone) showComboText('👑 فاتتك الطوبة الذهبية، لعلها تعود في الجولة القادمة');
@@ -1773,7 +1782,7 @@
     e.stopPropagation();
     const baseUrl = window.location.origin + window.location.pathname;
     const challengeUrl = `${baseUrl}?challenge=${score}`;
-    const shareText = `🏗️ بنيت برجًا بارتفاع ${score} طابقًا في لعبة «رصّ واصعد: التعشيق»!\nهل تستطيع كسر رقمي؟\n${challengeUrl}`;
+    const shareText = `🔺 بنيتُ هرمًا بارتفاع ${score} طبقة في لعبة «الهرم المفقود»!\nهل تستطيع كسر رقمي؟\n${challengeUrl}`;
 
     if (navigator.share) {
       try {
@@ -2100,6 +2109,39 @@
         }
       });
       ctx.lineWidth = 1;
+    }
+
+    if (stack.length) {
+      const b0 = stack[0], gy0 = b0.y + b0.h, cx0 = b0.x + b0.w / 2, pad = 16;
+      const tw0 = b0.w / 2 + pad, tw1 = capW(100) / 2 + pad * 0.5, y1 = b0.y - 100 * BLOCK_HEIGHT;
+      const gf = ctx.createLinearGradient(0, y1, 0, gy0);
+      gf.addColorStop(0, 'rgba(251, 191, 36, 0.05)');
+      gf.addColorStop(1, 'rgba(251, 191, 36, 0.15)');
+      ctx.fillStyle = gf;
+      ctx.beginPath(); ctx.moveTo(cx0 - tw0, gy0); ctx.lineTo(cx0 - tw1, y1); ctx.lineTo(cx0 + tw1, y1); ctx.lineTo(cx0 + tw0, gy0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+      ctx.beginPath(); ctx.moveTo(cx0, gy0); ctx.lineTo(cx0, y1); ctx.lineTo(cx0 + tw1, y1); ctx.lineTo(cx0 + tw0, gy0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.4)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx0 - tw0, gy0); ctx.lineTo(cx0 - tw1, y1); ctx.moveTo(cx0 + tw0, gy0); ctx.lineTo(cx0 + tw1, y1); ctx.stroke();
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.38)';
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+      ctx.beginPath(); ctx.moveTo(cx0 - tw1, y1); ctx.lineTo(cx0, y1 - 62); ctx.lineTo(cx0 + tw1, y1); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+    if (stack.length && state !== 'START') {
+      const gy = stack[0].y - roundGoal * BLOCK_HEIGHT;
+      ctx.save();
+      ctx.setLineDash([10, 8]);
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(width, gy); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '700 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`🔺 قمة طبقة ${gemOf(round).name}`, width / 2, gy - 8);
+      ctx.restore();
     }
 
     const startIdx = Math.max(0, stack.length - 22);
