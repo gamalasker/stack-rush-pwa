@@ -6,18 +6,18 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="رصّ واصعد" />
+  <meta name="apple-mobile-web-app-title" content="الهرم المفقود" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon-192.png" type="image/png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <!-- AdSense H5 Games Ads: بدّل ca-pub-XXXXXXXXXXXXXXXX بمعرّف ناشرك، واحذف data-adbreak-test="on" عند النشر الفعلي-->
+  <!-- AdSense H5 Games Ads: بدّل ca-pub-XXXXXXXXXXXXXXXX بمعرّف ناشرك، واحذف data-adbreak-test="on" عند النشر الفعلي -->
   <script async data-adbreak-test="on" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
   <script>
     window.adsbygoogle = window.adsbygoogle || [];
     window.adBreak = window.adConfig = function (o) { adsbygoogle.push(o); };
   </script>
-  <title>رصّ واصعد: التعشيق | Stack Rush Interlock</title>
+  <title>الهرم المفقود | The Lost Pyramid</title>
   <style>
     :root {
       --bg-top: #0f172a;
@@ -303,6 +303,16 @@
     #start-screen > :first-child, #gameover-screen > :first-child { margin-top: auto; }
     #start-screen > :nth-last-child(2), #gameover-screen > :last-child { margin-bottom: auto; }
     .btn:disabled { cursor: default; }
+    .papyrus { background: linear-gradient(135deg, #f1e2b4, #d9bd7a); color: #4a3410; border: 2px solid #8b6914; border-radius: 10px; padding: 12px 14px; text-align: right; line-height: 1.85; font-size: .92rem; font-weight: 600; box-shadow: 0 6px 16px rgba(0,0,0,.35); max-width: 330px; margin: 0 0 12px; }
+    .papyrus b { display: block; color: #7c2d12; margin-bottom: 4px; }
+    .papyrus.locked { opacity: .55; filter: grayscale(.6); }
+    #round-screen, #scroll-screen { overflow-y: auto; }
+    #round-screen > :first-child, #scroll-screen > :first-child { margin-top: auto; }
+    #round-screen > :last-child, #scroll-screen > :last-child { margin-bottom: auto; }
+    #spell-bar { position: fixed; right: max(10px, calc(50vw - 270px)); bottom: 90px; z-index: 15; display: none; flex-direction: column; gap: 8px; }
+    .spell { width: 46px; height: 46px; border-radius: 50%; border: 2px solid #fbbf24; background: rgba(15,23,42,.82); color: #fff; font-size: 1.3rem; position: relative; cursor: pointer; padding: 0; }
+    .spell .n { position: absolute; bottom: -4px; left: -4px; background: #fbbf24; color: #1e293b; border-radius: 999px; font-size: .7rem; font-weight: 800; min-width: 18px; line-height: 18px; text-align: center; }
+    .spell:disabled { opacity: .35; }
     .hint-footer {
       position: absolute;
       bottom: 20px;
@@ -332,17 +342,18 @@
 
   <!-- شاشة البداية -->
   <div id="start-screen" class="overlay">
-    <h1>رصّ واصعد: التعشيق</h1>
+    <h1>الهرم المفقود 🔺</h1>
     <p class="subtitle" id="start-subtitle">
-      طابق الأسنان داخل التجاويف بدقة. كل 3 تعشيقات مثالية توسّع البرج وتمنحك عملات ذهبية!
+      ابنِ طبقات الهرم المفقود حجرًا حجرًا، وعشّق الأحجار بدقة، واجمع لفائف البردي وتعاويذها لتكشف أسراره.
     </p>
     <div class="stats-card" id="daily-card" style="grid-template-columns:1fr;gap:0;text-align:right"><div id="missions"></div></div>
     <button class="btn btn-gold" id="gift-btn"></button>
     <button class="btn btn-gold resume-round hidden"></button>
-    <div style="position:absolute;bottom:8px;left:12px;font-size:.65rem;opacity:.4">نسخة 13</div>
+    <div style="position:absolute;bottom:8px;left:12px;font-size:.65rem;opacity:.4">نسخة 14</div>
     <button class="btn btn-gold hidden" id="install-btn">📲 ثبّت اللعبة على جهازك</button>
     <button class="btn" id="start-btn">ابدأ البناء</button>
     <button class="btn btn-secondary" id="open-shop-btn">🎨 متجر الخامات والأنماط</button>
+    <button class="btn btn-secondary" id="open-scrolls-btn">📜 مكتبة اللفائف</button>
     <div class="hint-footer">اضغط في أي مكان أو زر المسافة للإنزال</div>
   </div>
 
@@ -357,15 +368,30 @@
     <button class="btn btn-secondary" id="close-shop-btn">رجوع</button>
   </div>
 
+  <div id="spell-bar">
+    <button class="spell" data-s="horus" title="عين حورس: تُبطئ القطعة وتُوضّح الدليل">👁️<span class="n"></span></button>
+    <button class="spell" data-s="ra" title="شمس رع: هوس لثلاث قطع">☀️<span class="n"></span></button>
+    <button class="spell" data-s="thoth" title="ريشة تحوت: ترمّم عرض البرج">🪶<span class="n"></span></button>
+    <button class="spell" data-s="ankh" title="درع أنخ: يحميك من خطأ كامل">🛡️<span class="n"></span></button>
+  </div>
+
   <div id="round-screen" class="overlay hidden">
     <div id="rs-stars" style="font-size:3.2rem;animation:pop .5s ease-out">⭐⭐⭐</div>
     <h1 id="rs-title" style="font-size:1.9rem">اكتملت الجولة</h1>
     <p class="subtitle" id="rs-sub"></p>
     <div id="rs-reward" style="font-size:1.5rem;font-weight:800;color:#fbbf24;margin:6px 0 14px"></div>
+    <div id="rs-scroll"></div>
     <p id="rs-rest" style="color:#94a3b8;margin:0 0 10px">استرح قليلًا، فقد أحسنتَ البناء</p>
     <div id="rs-next" style="background:rgba(255,255,255,.07);border-radius:14px;padding:12px 16px;max-width:330px;line-height:1.8;font-size:.95rem;margin-bottom:16px"></div>
     <button class="btn btn-gold hidden" id="double-btn"></button>
     <button class="btn" id="next-round-btn">ابدأ الجولة التالية</button>
+  </div>
+
+  <div id="scroll-screen" class="overlay hidden">
+    <h1 style="font-size:1.7rem">📜 لفائف الهرم المفقود</h1>
+    <p class="subtitle" id="sc-count"></p>
+    <div id="sc-list" style="width:min(92%,420px);max-height:56vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px"></div>
+    <button class="btn btn-secondary" id="close-scrolls-btn">رجوع</button>
   </div>
 
   <div id="pause-screen" class="overlay hidden">
@@ -752,7 +778,7 @@
     { name: 'الألماس', icon: '💎', h: 195, s: 88, l: 76 },
     { name: 'العقيق', icon: '🧡', h: 18, s: 85, l: 52 },
     { name: 'الزبرجد', icon: '💛', h: 68, s: 68, l: 46 },
-    { name: 'الصفير', icon: '💙', h: 222, s: 78, l: 52 }
+    { name: 'اللازورد', icon: '💙', h: 222, s: 78, l: 52 }
   ];
   const gemOf = (n) => GEMS[(Math.max(1, n) - 1) % GEMS.length];
   function roundOfLevel(i) {
@@ -779,7 +805,7 @@
   function renderRounds() {
     document.querySelectorAll('.resume-round').forEach((b) => {
       b.classList.toggle('hidden', unlockedRound <= 1);
-      b.textContent = `▶ تابع من مرحلة ${gemOf(unlockedRound).name}`;
+      b.textContent = `▶ تابع من طبقة ${gemOf(unlockedRound).name}`;
     });
   }
   renderRounds();
@@ -795,6 +821,90 @@
     const mix = (x, y) => { const p = hex2rgb(x), q = hex2rgb(y); return `rgb(${p.map((v, k) => Math.round(v + (q[k] - v) * t)).join(',')})`; };
     return [mix(a[1], b[1]), mix(a[2], b[2])];
   }
+
+  // ================= الفرعونية: التعاويذ ولفائف البردي =================
+  const SPELLS = {
+    horus: { icon: '👁️', name: 'عين حورس' },
+    ra: { icon: '☀️', name: 'شمس رع' },
+    thoth: { icon: '🪶', name: 'ريشة تحوت' },
+    ankh: { icon: '🛡️', name: 'درع أنخ' }
+  };
+  const SECRETS = [
+    'لا يوضع الحجر الأول إلا بعد أن يُسمّى؛ فالاسم هو الأساس الذي يقف عليه الهرم.',
+    'كل طبقة تُبنى على زاوية واحدة، فمن أخطأ في الأولى حملت العاشرة خطأه.',
+    'عند الظهيرة يختفي الظل تحت الحجر، فتعلم أن الشمس شهدت استقامته.',
+    'التعويذة لا تحرّك الحجر، لكنها تُثبّت يد الباني حين ترتجف.',
+    'العين التي ترى الحجر قبل أن يسقط هي التي تضعه في موضعه.',
+    'حجر يوضع بغضب ينكسر عند أول ريح، وحجر يوضع بهدوء يحمل الهرم ألف عام.',
+    'تحت كل قمة ممرّ مخفيّ، والحارس لا يمنع إلا من استعجل الصعود.',
+    'حين يبلغ الهرم السماء يصير حجرُه نجمًا، ويُكتب اسم الباني بين النجوم.'
+  ];
+  let spells = JSON.parse(localStorage.getItem('stack_interlock_spells') || '{"horus":1,"ra":0,"thoth":0,"ankh":1}');
+  let scrolls = JSON.parse(localStorage.getItem('stack_interlock_scrolls') || '[]');
+  let horusUntil = 0, thothNext = false;
+  const spellBar = document.getElementById('spell-bar');
+  function renderSpells() {
+    spellBar.querySelectorAll('.spell').forEach((b) => {
+      b.querySelector('.n').textContent = spells[b.dataset.s] || 0;
+      b.disabled = !(spells[b.dataset.s] > 0);
+    });
+  }
+  function saveSpells() {
+    localStorage.setItem('stack_interlock_spells', JSON.stringify(spells));
+    renderSpells();
+  }
+  function giveSpell() {
+    const k = Object.keys(SPELLS)[Math.floor(Math.random() * 4)];
+    spells[k] = (spells[k] || 0) + 1;
+    saveSpells();
+    return SPELLS[k];
+  }
+  function castSpell(k) {
+    if (state !== 'PLAYING' || !activeBlock || !(spells[k] > 0)) return;
+    spells[k]--;
+    saveSpells();
+    if (k === 'horus') {
+      horusUntil = performance.now() + 7000;
+      showComboText('👁️ عين حورس: القطعة أبطأ والدليل أوضح لسبع ثوانٍ');
+    } else if (k === 'ra') {
+      fever = Math.max(fever, 3);
+      activeBlock.isGold = true;
+      showComboText('☀️ شمس رع: هوس لثلاث قطع ولا يضرّك العدو');
+    } else if (k === 'thoth') {
+      thothNext = true;
+      showComboText('🪶 ريشة تحوت: ستُرمَّم عرض البرج عند إنزال هذه القطعة');
+    } else {
+      shield = Math.max(shield, 1);
+      updateHUD();
+      showComboText('🛡️ أنخ: درع يحميك من خطأ كامل');
+    }
+    playCheer(2);
+  }
+  spellBar.querySelectorAll('.spell').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); castSpell(b.dataset.s); }));
+  window.addEventListener('keydown', (e) => { const k = ['horus', 'ra', 'thoth', 'ankh'][+e.key - 1]; if (k) castSpell(k); });
+  renderSpells();
+
+  function collectScroll(r) {
+    const i = (r - 1) % SECRETS.length, isNew = !scrolls.includes(i);
+    if (isNew) { scrolls.push(i); localStorage.setItem('stack_interlock_scrolls', JSON.stringify(scrolls)); }
+    return { i, isNew };
+  }
+  const scrollHTML = (i, isNew) => `<b>📜 لفافة ${GEMS[i].name}${isNew ? ' · ✨ جديدة' : ''}</b>${SECRETS[i]}`;
+  const startScreenEl = document.getElementById('start-screen'), scrollScreen = document.getElementById('scroll-screen');
+  document.getElementById('open-scrolls-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('sc-count').textContent = `${scrolls.length} من ${SECRETS.length} لفائف`;
+    document.getElementById('sc-list').innerHTML = SECRETS.map((t, i) => scrolls.includes(i)
+      ? `<div class="papyrus">${scrollHTML(i, false)}</div>`
+      : `<div class="papyrus locked"><b>📜 لفافة ${GEMS[i].name}</b>🔒 تُفتح بإكمال طبقة ${GEMS[i].name}</div>`).join('');
+    startScreenEl.classList.add('hidden');
+    scrollScreen.classList.remove('hidden');
+  });
+  document.getElementById('close-scrolls-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    scrollScreen.classList.add('hidden');
+    startScreenEl.classList.remove('hidden');
+  });
 
   // ================= الأعداء: رياح وبراكين وأعاصير وشهب (من الجولة 2) =================
   // الهوس يحميك منها، وجولة الهدوء تخفّف حدّتها إلى النصف
@@ -944,7 +1054,7 @@
   // طبقات تتراكم: وسادة وجهير دائمًا، ثم أربيجيو، ثم إيقاع مع السلسلة، ثم طبل ولحن في الهوس
   let musicTimer = null, musicStep = 0;
   const ROOTS = [110, 123.5, 130.8, 146.8, 164.8], CH = [0, -4, 3, -2];
-  const PENT = [0, 3, 7, 10, 12, 15, 19, 22], ARP = [0, 2, 1, 3, 2, 4, 3, 5];
+  const PENT = [0, 1, 4, 7, 8, 12, 13, 16], ARP = [0, 2, 1, 3, 2, 4, 3, 5];
   const chordRoot = () => ROOTS[(round - 1) % 5] * Math.pow(2, CH[Math.floor(musicStep / 16) % 4] / 12);
   function musicNote(freq, dur, vol, type, t0) {
     const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = t0 || audioCtx.currentTime;
@@ -1081,11 +1191,14 @@
     renderRounds();
     const nc = getDifficultyConfig(roundGoal + 1);
     document.getElementById('rs-stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
-    document.getElementById('rs-title').textContent = `اكتملت مرحلة ${gemOf(round).name} ${gemOf(round).icon}`;
+    document.getElementById('rs-title').textContent = `اكتملت طبقة ${gemOf(round).name} ${gemOf(round).icon}`;
     document.getElementById('rs-sub').textContent = `${total} طابقًا · ${roundPerfect} تعشيقًا مثاليًا`;
-    document.getElementById('rs-reward').textContent = `+${reward} 🪙` + (stars === 3 ? ' · 🛡 درع هدية' : '');
-    document.getElementById('rs-next').innerHTML = `<b>${gemOf(round + 1).icon} مرحلة ${gemOf(round + 1).name}</b><br>الهدف: الطابق ${roundEndFor(round + 1)}<br>👑 طوبة ذهبية مخبّأة في هذه الجولة${modFor(round + 1).id !== 'none' ? `<br><b style="color:#fbbf24">${modFor(round + 1).icon} ${modFor(round + 1).name}</b>: ${modFor(round + 1).desc}` : ''}<br><span style="color:#94a3b8">${TIPS[nc.stage]}</span>`;
-    document.getElementById('next-round-btn').textContent = `ابدأ مرحلة ${gemOf(round + 1).name} ▶`;
+    const got = giveSpell();
+    document.getElementById('rs-reward').textContent = `+${reward} 🪙` + (stars === 3 ? ' · 🛡 درع هدية' : '') + ` · ${got.icon} ${got.name}`;
+    const sc = collectScroll(round);
+    document.getElementById('rs-scroll').innerHTML = `<div class="papyrus">${scrollHTML(sc.i, sc.isNew)}</div>`;
+    document.getElementById('rs-next').innerHTML = `<b>${gemOf(round + 1).icon} طبقة ${gemOf(round + 1).name}</b><br>الهدف: الطابق ${roundEndFor(round + 1)}<br>👑 طوبة ذهبية مخبّأة في هذه الجولة${modFor(round + 1).id !== 'none' ? `<br><b style="color:#fbbf24">${modFor(round + 1).icon} ${modFor(round + 1).name}</b>: ${modFor(round + 1).desc}` : ''}<br><span style="color:#94a3b8">${TIPS[nc.stage]}</span>`;
+    document.getElementById('next-round-btn').textContent = `ابدأ طبقة ${gemOf(round + 1).name} ▶`;
     offerDouble(reward);
     updateHUD();
     setTimeout(() => { if (state === 'ROUND_END') roundScreen.classList.remove('hidden'); }, 700);
@@ -1207,12 +1320,27 @@
       ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.09)';
       ctx.fillRect(x + w * 0.55, y, w * 0.07, h);
+      if (w > 80) {
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.lineWidth = 2;
+        const gl = b.glyph || 0;
+        drawGlyph(gl % 4, x + w * 0.27, y + h / 2, h * 0.5);
+        drawGlyph((gl + 2) % 4, x + w * 0.73, y + h / 2, h * 0.5);
+      }
     }
     if (w > 60) {
       ctx.fillStyle = 'rgba(255,255,255,0.3)';
       ctx.beginPath(); ctx.arc(x + 11, y + h / 2, 2.8, 0, 7); ctx.arc(x + w - 11, y + h / 2, 2.8, 0, 7); ctx.fill();
     }
     ctx.restore();
+
+    // إعادة بناء مسار القطعة، فقد غيّرته الزخارف داخل القصّ، وهو ما يرسم به الإطار لاحقًا
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    drawEdgeWithNotches(x, y, w, topPattern);
+    ctx.lineTo(x + w, y + h);
+    drawEdgeWithNotches(x + w, y + h, -w, bottomPattern);
+    ctx.closePath();
 
     // نقوش إضافية حسب الخامة المختارة
     if (!isGold && currentSkin === 'wood' && w > 24) {
@@ -1232,6 +1360,28 @@
     ctx.strokeStyle = isGold ? '#fef08a' : 'rgba(255, 255, 255, 0.34)';
     ctx.stroke();
     ctx.restore();
+  }
+
+  // نقوش منحوتة: عنخ، عين حورس، ماء، هرم
+  function drawGlyph(kind, cx, cy, sz) {
+    ctx.beginPath();
+    if (kind === 0) {
+      ctx.arc(cx, cy - sz * 0.3, sz * 0.2, 0, 7);
+      ctx.moveTo(cx, cy - sz * 0.1); ctx.lineTo(cx, cy + sz * 0.45);
+      ctx.moveTo(cx - sz * 0.22, cy); ctx.lineTo(cx + sz * 0.22, cy);
+    } else if (kind === 1) {
+      ctx.ellipse(cx, cy, sz * 0.38, sz * 0.2, 0, 0, 7);
+      ctx.moveTo(cx + sz * 0.08, cy); ctx.arc(cx, cy, sz * 0.08, 0, 7);
+      ctx.moveTo(cx - sz * 0.1, cy + sz * 0.2); ctx.lineTo(cx - sz * 0.16, cy + sz * 0.42);
+    } else if (kind === 2) {
+      for (let k = -1; k <= 1; k++) {
+        const yy = cy + k * sz * 0.2;
+        ctx.moveTo(cx - sz * 0.35, yy); ctx.lineTo(cx - sz * 0.17, yy - sz * 0.1); ctx.lineTo(cx + sz * 0.02, yy + sz * 0.1); ctx.lineTo(cx + sz * 0.2, yy - sz * 0.1); ctx.lineTo(cx + sz * 0.35, yy);
+      }
+    } else {
+      ctx.moveTo(cx - sz * 0.32, cy + sz * 0.3); ctx.lineTo(cx, cy - sz * 0.3); ctx.lineTo(cx + sz * 0.32, cy + sz * 0.3); ctx.closePath();
+    }
+    ctx.stroke();
   }
 
   function drawEdgeWithNotches(startX, y, spanW, pattern) {
@@ -1308,7 +1458,7 @@
     combo = 0;
     maxCombo = 0;
     reviveUsed = false;
-    bonusPaid = 0; slowNext = false; lastStage = 0; lastGemRound = 0; hazards = []; hazTimer = 5; seenHaz = {}; fever = 0; shield = 0;
+    bonusPaid = 0; slowNext = false; lastStage = 0; lastGemRound = 0; hazards = []; hazTimer = 5; seenHaz = {}; thothNext = false; horusUntil = 0; fever = 0; shield = 0;
     challengeBeaten = false;
     hueOffset = Math.floor(Math.random() * 360);
 
@@ -1338,6 +1488,7 @@
         x: baseX, y: baseY - i * BLOCK_HEIGHT, w: baseW, h: BLOCK_HEIGHT,
         topPattern: getDifficultyConfig(i + 1).pattern,
         bottomPattern: getDifficultyConfig(i).pattern,
+        glyph: i % 4,
         color: getBlockColor(i)
       });
     }
@@ -1380,13 +1531,14 @@
       easeMovement: cfg.easeMovement,
       tolerance: cfg.tolerance * curMod().tol * (nextLevel === goldFloor ? 0.9 : 1),
       isGold: nextLevel % 10 === 0 || fever > 0 || nextLevel === goldFloor,
-      golden: nextLevel === goldFloor
+      golden: nextLevel === goldFloor,
+      glyph: nextLevel % 4
     };
     if (calm > 0) calm--;
     if (nextLevel === goldFloor) setTimeout(() => { if (state === 'PLAYING' && activeBlock && activeBlock.golden) showComboText('👑 الطوبة الذهبية! عشّقها بدقة للجائزة الكبرى'); }, 400);
     if (round !== lastGemRound) {
       lastGemRound = round;
-      if (tutDone || round > 1) showComboText(`${gemOf(round).icon} مرحلة ${gemOf(round).name} · ${layerName(score)}`);
+      if (tutDone || round > 1) showComboText(`${gemOf(round).icon} طبقة ${gemOf(round).name} · ${layerName(score)}`);
     }
     if (!tutDone) {
       if (score < 3) showComboText(TUT[score]);
@@ -1429,6 +1581,7 @@
       if (combo % 5 === 0) slowNext = true;
       if (curr.golden) {
         curr.goldDone = true;
+        const gsp = giveSpell();
         const bonus = 15 + round * 5;
         coins += bonus;
         sessionCoins += bonus;
@@ -1442,7 +1595,7 @@
         shakeTime = 10;
         for (let k = 0; k < 3; k++) spawnPerfectSparks(curr.x, curr.y, curr.w);
         playCheer(3);
-        setTimeout(() => showComboText(`👑 الطوبة الذهبية! +${bonus}🪙 وبرج مُرمَّم`), 60);
+        setTimeout(() => showComboText(`👑 الطوبة الذهبية! +${bonus}🪙 وبرج مُرمَّم وتعويذة ${gsp.icon}`), 60);
       }
 
       // مكافأة عملة ذهبية عند كل تعشيق مثالي
@@ -1497,6 +1650,15 @@
       navigator.vibrate?.(30);
     }
 
+    if (thothNext && stack[0]) {
+      thothNext = false;
+      const full = stack[0].w;
+      if (curr.w < full) {
+        curr.x = Math.max(10, Math.min(width - full - 10, curr.x - (full - curr.w) / 2));
+        curr.w = full;
+        showComboText('🪶 ريشة تحوت رمّمت البرج');
+      }
+    }
     if (curr.golden && !curr.goldDone) showComboText('👑 فاتتك الطوبة الذهبية، لعلها تعود في الجولة القادمة');
 
     if (curr.w < 8) {
@@ -1658,7 +1820,7 @@
         currentSpeed *= Math.max(0.75, factor);
       }
 
-      activeBlock.x += activeBlock.dir * currentSpeed * dt;
+      activeBlock.x += activeBlock.dir * currentSpeed * dt * (performance.now() < horusUntil ? 0.6 : 1);
       const minX = -activeBlock.w * 0.35;
       const maxX = width - activeBlock.w * 0.65;
       if (activeBlock.x <= minX) {
@@ -1906,35 +2068,38 @@
 
     if (stack.length) {
       const g = stack[0];
-      ctx.fillStyle = '#0d1b2e';
+      ctx.fillStyle = '#2a1f14';
       ctx.fillRect(-20, g.y + g.h, width + 40, 800);
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.6)';
       ctx.fillRect(-20, g.y + g.h, width + 40, 2);
-      // مدينة صغيرة خلف البرج
-      for (let i = -1; i * 38 < width + 40; i++) {
-        const bh = 28 + (Math.abs(i * 53 + 17) % 5) * 14 + (Math.abs(i) % 3) * 6;
-        ctx.fillStyle = '#0a1424';
-        ctx.fillRect(i * 38, g.y + g.h - bh, 32, bh);
-        ctx.fillStyle = 'rgba(253, 224, 71, 0.55)';
-        for (let wy = 0; wy < bh - 12; wy += 12) {
-          if ((Math.abs(i) * 7 + wy) % 3 !== 0) ctx.fillRect(i * 38 + 6, g.y + g.h - bh + 6 + wy, 4, 5);
+      // أهرام ومسلة ونخيل خلف البرج
+      const gy = g.y + g.h;
+      ctx.fillStyle = '#1b2a3d';
+      [[0.12, 150, 110], [0.78, 190, 140], [0.95, 90, 70]].forEach(([fx, bw, bh]) => {
+        const cx = width * fx;
+        ctx.beginPath(); ctx.moveTo(cx - bw / 2, gy); ctx.lineTo(cx, gy - bh); ctx.lineTo(cx + bw / 2, gy); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+        ctx.beginPath(); ctx.moveTo(cx, gy - bh); ctx.lineTo(cx + bw / 2, gy); ctx.lineTo(cx, gy); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#1b2a3d';
+      });
+      const ox = width * 0.34;
+      ctx.fillStyle = '#233248';
+      ctx.fillRect(ox - 7, gy - 120, 14, 120);
+      ctx.beginPath(); ctx.moveTo(ox - 7, gy - 120); ctx.lineTo(ox, gy - 142); ctx.lineTo(ox + 7, gy - 120); ctx.fill();
+      ctx.strokeStyle = '#14202f';
+      ctx.lineWidth = 4;
+      [0.05, 0.62, 0.9].forEach((fx, k) => {
+        const px = width * fx, ph = 70 + k * 12;
+        ctx.beginPath(); ctx.moveTo(px, gy); ctx.quadraticCurveTo(px + 6, gy - ph / 2, px + 2, gy - ph); ctx.stroke();
+        for (let q = 0; q < 5; q++) {
+          const ang = -2.6 + q * 0.55;
+          ctx.beginPath();
+          ctx.moveTo(px + 2, gy - ph);
+          ctx.quadraticCurveTo(px + 2 + Math.cos(ang) * 22, gy - ph + Math.sin(ang) * 10 - 8, px + 2 + Math.cos(ang) * 36, gy - ph + Math.sin(ang) * 18 + 6);
+          ctx.stroke();
         }
-      }
-    }
-
-    if (stack.length && state !== 'START') {
-      const gy = stack[0].y - roundGoal * BLOCK_HEIGHT;
-      ctx.save();
-      ctx.setLineDash([10, 8]);
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(width, gy); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = '700 13px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`🏁 نهاية مرحلة ${gemOf(round).name}`, width / 2, gy - 8);
-      ctx.restore();
+      });
+      ctx.lineWidth = 1;
     }
 
     const startIdx = Math.max(0, stack.length - 22);
@@ -1943,10 +2108,10 @@
     }
 
     if (activeBlock) {
-      if (score < 30) {
+      if (score < 30 || performance.now() < horusUntil) {
         const pv = stack[stack.length - 1];
         ctx.save();
-        ctx.strokeStyle = score < 12 ? 'rgba(255, 255, 255, 0.3)' : 'rgba(255, 255, 255, 0.1)';
+        ctx.strokeStyle = performance.now() < horusUntil ? 'rgba(251, 191, 36, 0.8)' : (score < 12 ? 'rgba(255, 255, 255, 0.3)' : 'rgba(255, 255, 255, 0.1)');
         ctx.lineWidth = 1.5;
         ctx.setLineDash([5, 5]);
         ctx.strokeRect(pv.x, activeBlock.y, pv.w, BLOCK_HEIGHT);
@@ -2009,6 +2174,8 @@
     dt = Math.min((t - lastT) / 16.667, 3);
     lastT = t;
     if (state !== 'PAUSED') { update(); updateHazards(); }
+    const sbd = state === 'PLAYING' ? 'flex' : 'none';
+    if (spellBar.style.display !== sbd) spellBar.style.display = sbd;
     draw();
     requestAnimationFrame(loop);
   }
